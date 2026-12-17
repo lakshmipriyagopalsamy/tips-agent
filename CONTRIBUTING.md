@@ -20,6 +20,10 @@ Thanks for helping. Ways to contribute, easiest first:
 - Every claim about code cites `path:line`.
 - Respect people's time: raise only the questions that change the outcome.
 
+## Tests
+
+Run `npm test` before opening a PR. GitHub Actions runs the same suite on Node 18, 20 and 22 for every push and pull request (`.github/workflows/test.yml`).
+
 ## Pull requests
 
 Practise what we preach: one purpose per PR, ideally under 200 changed lines, with a description that says how to review it.

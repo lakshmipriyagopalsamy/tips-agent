@@ -1,5 +1,7 @@
 # TIPS
 
+[![Test](https://github.com/lakshmipriyagopalsamy/tips-agent/actions/workflows/test.yml/badge.svg)](https://github.com/lakshmipriyagopalsamy/tips-agent/actions/workflows/test.yml)
+
 **Ticket → Implementation → PR, in Slices.**
 
 *Understand, decide, slice — then build.*
