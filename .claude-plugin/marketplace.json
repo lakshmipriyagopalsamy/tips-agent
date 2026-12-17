@@ -1,0 +1,13 @@
+{
+  "name": "tips",
+  "owner": {
+    "name": "lakshmipriyagopalsamy"
+  },
+  "plugins": [
+    {
+      "name": "tips",
+      "source": "./",
+      "description": "Ticket → Implementation → PR, in Slices. Understand, decide, slice — then build. Small PRs, human-owned design decisions."
+    }
+  ]
+}

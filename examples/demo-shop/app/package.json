@@ -1,0 +1,11 @@
+{
+  "name": "tips-demo-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny shop used to practise TIPS. Zero dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}

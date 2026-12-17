@@ -1,0 +1,46 @@
+# TIPS configuration. Edit freely; run `tips build` after changing `tools`.
+# Who is implementing. engineer | non-technical
+audience: engineer
+
+# strict: phases do not advance until a gate is passed.
+# advisory: gaps are recorded but the agent continues.
+gates: strict
+
+# Per-slice budget. Tests, lockfiles, snapshots and generated code are excluded.
+budget:
+  max_changed_lines: 200
+  max_files: 10
+  review_minutes: 15
+  # Extra globs not counted toward the budget (added to the built-in list of tests,
+  # lockfiles, snapshots, generated/vendored code and .tips/). Set use_default_exclude: false to replace it.
+  exclude: []
+  use_default_exclude: true
+  # Cap on lines in excluded files (0 = no cap). Excluded changes are not size-checked;
+  # a cap stops large production edits hiding in excluded paths.
+  max_excluded_lines: 0
+
+# Deterministic checks run by `tips plan check` and `tips check` (and the CI workflow from `tips ci github`).
+# error = fail the check, warn = report only, off = skip.
+checks:
+  size: error     # changed lines / files vs budget
+  scope: warn     # PR files vs the slice's "Files expected" / "Must not touch"
+  plan: error     # plan complete for its status; slice estimates within budget
+  slice_reference: warn   # PR must name its slice ("TIPS-Slice: <plan>#<n>" or "TIPS-Slice: none <reason>"); error = required
+
+# Where plans are written, relative to the repo root.
+plans_dir: .tips/plans
+
+# Packs to always load, by path relative to .tips/packs/ (e.g. team/backend-guild.md).
+packs: []
+
+# AI tools to generate setup files for (used by `tips build`).
+tools: [agents-md]
+
+# Shared pack repositories synced into .tips/packs/org/ by `tips sync`.
+pack_sources: []
+
+# Optional PR conventions that slice prompts follow.
+pr:
+  title_format: "[{ticket}] {slice_title}"
+  require_feature_flag_for_user_facing: false
+  template: .github/pull_request_template.md

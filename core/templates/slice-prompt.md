@@ -1,0 +1,44 @@
+# Implementation prompt — <TICKET-ID> slice <nn>: <title>
+
+> Paste this whole file into your AI coding tool in a fresh session, from the repository root.
+
+## Your task
+<One paragraph: what to build in this slice and why.>
+
+**Non-goals (do NOT do these in this change):**
+- ...
+
+## Context: how it works today
+<Short walk-through with `path:line` references, only what this slice needs.>
+
+## Decisions already made (do not re-decide)
+- **D1 — <title>:** <chosen option, and the one-line reason>
+- **D3 — <title>:** ...
+
+If you believe a decision is wrong or impossible, STOP and explain why instead of working around it.
+
+## Scope
+- Files you are expected to change: ...
+- Files you must NOT change: ...
+- Budget: at most <N> changed lines of non-test code across at most <M> files. If you cannot finish within budget or scope, STOP and report what remains and a suggested split.
+
+## Team conventions to follow
+<Conventions from loaded skill packs, quoted.>
+
+## Tests
+- Add/update: ...
+- Acceptance check for this slice: ...
+- Run: `<test command>`
+
+## When you are done
+Reply with a PR walkthrough:
+1. **Summary** — one paragraph.
+2. **What changed** — grouped by intent, not by file.
+3. **How to review** — the order to read files in, and the one thing most worth checking.
+4. **How it was tested.**
+5. **Anything you were unsure about**, or any choice you had to make that is not covered above.
+
+Put this line in the PR description: `TIPS-Slice: <slug>#<n>`
+
+Reviewer checklist (from team packs):
+- [ ] ...

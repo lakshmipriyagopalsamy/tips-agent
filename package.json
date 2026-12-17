@@ -1,0 +1,47 @@
+{
+  "name": "tips-agent",
+  "version": "0.4.1",
+  "description": "TIPS — Ticket → Implementation → PR, in Slices. A tool-neutral agent workflow that maps current code, forces human design decisions, slices work into small PRs and writes one prompt per PR. Works with Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, Windsurf and any chat AI.",
+  "type": "module",
+  "bin": {
+    "tips": "bin/tips.mjs"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "bin",
+    "core",
+    "docs",
+    "examples",
+    "lib",
+    "packs",
+    "scripts"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "test": "node scripts/build-plugin.mjs --check && node test/smoke.mjs && node test/regression.mjs && node test/checks.mjs && node test/hardening.mjs && node test/demo.mjs",
+    "demo": "node scripts/create-demo.mjs"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "small-prs",
+    "code-review",
+    "planning",
+    "copilot",
+    "claude",
+    "codex",
+    "cursor",
+    "gemini",
+    "agents-md"
+  ],
+  "author": "lakshmipriyagopalsamy",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lakshmipriyagopalsamy/tips-agent.git"
+  }
+}
