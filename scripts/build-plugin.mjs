@@ -31,6 +31,7 @@ ${NOTE}
 
 - To plan a ticket: read [../../core/WORKFLOW.md](../../core/WORKFLOW.md) and follow it exactly. Bundled packs are in [../../packs/](../../packs/); the repository's own packs are in \`.tips/packs/\`.
 - To walk through a finished slice: follow [../../core/prompts/walkthrough.md](../../core/prompts/walkthrough.md).
+- To build the next slice with approval to start, commit, and push and open a PR: follow [../../core/prompts/implement.md](../../core/prompts/implement.md).
 - For Phase 2, delegate to the \`codebase-mapper\` subagent.
 
 If the repository has its own \`.tips/workflow/WORKFLOW.md\` (installed with \`tips init\`), prefer that copy: it is the version the team pinned.
@@ -56,6 +57,15 @@ argument-hint: [plan slug] [slice number]
 ${NOTE}
 
 ${body('core/prompts/walkthrough.md').replace('{{ARGS}}', '$ARGUMENTS')}`,
+
+  'commands/implement.md': `---
+description: TIPS — build the next slice of a plan, with your approval to start, commit, and push and open a draft PR
+argument-hint: [plan slug] [slice number]
+---
+
+${NOTE}
+
+${body('core/prompts/implement.md').replace('{{ARGS}}', '$ARGUMENTS')}`,
 
   'agents/codebase-mapper.md': `---
 name: codebase-mapper

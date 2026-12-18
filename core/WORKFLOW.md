@@ -182,6 +182,7 @@ Finish with a short chat summary:
 - If the `tips` CLI is available, run `tips plan check <slug>` and fix every error before handing off. The plan must pass it at status `sliced`.
 - The Summary (it already lists the decisions and slices).
 - "Start with slice 1: `<title>`."
+- Tell them how to build it: run the TIPS implement command (`/tips-implement` or the equivalent in their tool; instructions in [prompts/implement.md](prompts/implement.md)). It builds one slice at a time and asks for their approval to start, to commit, and to push and open the PR. Or paste each slice prompt into a coding tool themselves.
 - Remind them: after each slice, run the TIPS walkthrough (`/tips-walkthrough` or the equivalent in their tool; instructions in [prompts/walkthrough.md](prompts/walkthrough.md)) to check the diff against the plan before opening the PR.
 
 ## Re-entry

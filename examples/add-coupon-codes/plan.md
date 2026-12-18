@@ -178,3 +178,10 @@ D4 keeps the revenue report correct without touching it. Reviewers should check 
 - **Deploy notes:** production flag flip is a separate change after a staging soak.
 - **Rollback:** flag off in staging; revert UI.
 - **Prompt:** [slice-06-receipt-and-flag.md](slice-06-receipt-and-flag.md)
+
+## 6. Delivery log
+| Slice | Branch | PR | Checks | Approved by | Date |
+|---|---|---|---|---|---|
+| 1 | `tips/SHOP-482-coupon-codes/01-characterization-tests` | https://github.com/example/shop/pull/101 | tests ✅, tips check ✅ | A. Engineer | 2026-12-16 |
+| 2 | `tips/SHOP-482-coupon-codes/02-coupons-table` | https://github.com/example/shop/pull/102 | tests ✅, tips check ✅ | A. Engineer | 2026-12-16 |
+| 3 | `tips/SHOP-482-coupon-codes/03-orders-discount-column` | https://github.com/example/shop/pull/104 | tests ✅, tips check ✅ (scope warning: migration file) | A. Engineer | 2026-12-17 |

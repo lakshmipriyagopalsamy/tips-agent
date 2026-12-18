@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0: implement slices with human approval
+
+### Added
+- **Implement command** (`/tips-implement`; Gemini `/tips:implement`; "tips implement" in AGENTS.md tools) for Claude Code, Copilot, Cursor, Gemini CLI, Windsurf and Codex, plus the Claude plugin. It builds one slice per run from its prompt file and stops for an explicit yes three times: to start on a new branch, to commit (as the person, staging only the files shown, with a `TIPS-Slice:` trailer), and to push and open a **draft** PR. It never merges, approves, marks PRs ready, force-pushes, or skips hooks. Builders get a "Try it" checklist before the commit gate, and slices with `Engineer review: yes` say so in the PR.
+- **Delivery log** section in the plan: one row per committed slice with branch, PR, check results, who approved it and the date. `tips plan check` fails when a slice is `in review` or `done` without a row naming its PR (`pending` and `local` are allowed) and who approved it.
+- **`tips next [<slug>] [--json]`**: the next slice to build (resuming one in progress), its prompt and branch name, slices in review, and slices waiting on dependencies.
+- **`pr.branch_format`** (default `tips/{slug}/{nn}-{name}`) and **`pr.ai_disclosure`** (`body`, `trailer` or `none`; default `body`, a "How this was made" line in the PR).
+- The Claude Code command has no `allowed-tools`, so commits and pushes also go through the person's own permission prompts.
+
+### Changed
+- The hand-off at the end of planning points to the implement command.
+- The chat bundle includes the implement prompt.
+
 ## 0.5.0: approval summary and builder audience
 
 From the first real run on the demo shop: the plan was 208 lines, plus five prompts of 80–97 lines, and approving it meant reading all of it.

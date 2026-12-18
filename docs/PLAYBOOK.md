@@ -212,12 +212,19 @@ You get a table like this:
 
 ### Step 7: Implement one slice at a time
 
-The plan and one prompt per slice are saved in `.tips/plans/<ticket>/`.
+The plan and one prompt per slice are saved in `.tips/plans/<ticket>/`. Run `tips next` to see which slice is ready.
 
-1. Create a branch for slice 1.
-2. Open a **fresh** AI session (or a coding agent), paste `slice-01-*.md`, and let it implement.
-3. If the AI **stops and reports** (over budget, needs to touch an out-of-scope file, disagrees with a decision), that's the system working. Decide, update the plan, continue.
-4. Read the diff yourself before the next step.
+**With the implement command** (recommended): run `/tips-implement` (Gemini: `/tips:implement`, others: "tips implement") in a **fresh** session. It builds one slice and stops three times for your yes:
+
+1. **Start.** It shows the slice card (what you get, files, budget, decisions) and asks to create the branch, e.g. `tips/SHOP-482-coupon-codes/01-characterization-tests`.
+2. **Commit.** After building and testing, it runs `tips check`, walks you through the diff, and asks you 2–3 questions about it. Then it shows the files and commit message and asks to commit, as you, with a `TIPS-Slice:` trailer.
+3. **Push and PR.** It shows the PR description and asks to push and open a **draft** PR.
+
+It never merges or approves. You mark the PR ready, get it reviewed and merge it. The plan's **Delivery log** records the branch, PR, check results and your name for each slice. When the PR is merged, run the command again for the next slice.
+
+**By hand**: create a branch, open a fresh AI session, paste `slice-01-*.md`, and let it implement. Then run the walkthrough (Step 8) and add the Delivery log row yourself.
+
+Either way: if the AI **stops and reports** (over budget, needs to touch an out-of-scope file, disagrees with a decision), that's the system working. Decide, update the plan, continue. Read the diff yourself before you approve the commit.
 
 ### Step 8: Walkthrough before the PR (about 5 minutes)
 
@@ -245,8 +252,8 @@ Set it up with `tips init --audience builder`, or set `audience: builder` in `.t
 - **You approve one screen.** Each plan starts with a plain-language Summary: what will change, what to watch out for, the decisions that are yours, and the steps. No file names or code. The technical detail is further down, for the AI and any engineer who helps you.
 - **You're asked about behaviour, not code**: *"If a customer enters an expired code, what should they see?"*
 - **Your decisions are product decisions**: *"If a code is wrong, should checkout stop, or carry on without a discount?"* Technical choices are listed as routine decisions with the AI's recommended default, and you can ask about any of them.
-- **Every step says what to try**, for example *"Type WELCOME10 at checkout: the total drops by 10%."* After building each step, try it. The walkthrough turns this into a short checklist.
-- **Some steps need an engineer.** Any step that touches money, personal data, logins or security, or changes stored data, is marked `Engineer review: yes`. Don't put it live until an engineer has looked at it.
+- **Every step says what to try**, for example *"Type WELCOME10 at checkout: the total drops by 10%."* Run `/tips-implement`: it builds one step, then gives you a short checklist to try in the app before it asks to save (commit) the step.
+- **Some steps need an engineer.** Any step that touches money, personal data, logins or security, or changes stored data, is marked `Engineer review: yes`. The implement command opens these as draft PRs that say "Needs engineer review before merge". Don't merge them until an engineer has approved.
 
 Be clear about what this means: you can stand behind how the app behaves, not behind how the code is written. The plan records which decisions you made and which were defaults you accepted. That's honest, and it tells an engineer exactly where to look.
 
@@ -428,7 +435,7 @@ Setup (once per repo)
 Every ticket
   /tips-plan <ticket>      then: tips plan check <slug>               (Gemini /tips:plan · others: "tips plan: <ticket>")
   answer → decide → approve slices
-  per slice: fresh session + slice prompt → review the diff → /tips-walkthrough → tips check → PR
+  per slice: fresh session + /tips-implement → approve start → approve commit → approve draft PR → review → merge
             (PR description includes  TIPS-Slice: <slug>#<n>)
 
 CI (once)

@@ -49,6 +49,10 @@ pack_sources: []
 # Optional PR conventions that slice prompts follow.
 pr:
   title_format: "[{ticket}] {slice_title}"
+  # Branch for each slice, used by `tips next` and the implement command.
+  branch_format: "tips/{slug}/{nn}-{name}"
+  # How PRs disclose AI help: body (a "How this was made" line), trailer (a commit trailer), or none.
+  ai_disclosure: body
   require_feature_flag_for_user_facing: false
   template: .github/pull_request_template.md
 ```

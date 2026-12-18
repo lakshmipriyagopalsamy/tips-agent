@@ -148,3 +148,7 @@
 - **Deploy notes:** flag defaults off.
 - **Rollback:** flag off, or plain revert.
 - **Prompt:** [slice-04-checkout-coupon-flag.md](slice-04-checkout-coupon-flag.md)
+
+## 6. Delivery log
+| Slice | Branch | PR | Checks | Approved by | Date |
+|---|---|---|---|---|---|

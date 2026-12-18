@@ -34,8 +34,8 @@ TIPS puts human decisions and small PRs back at the centre without slowing peopl
 Ticket ─► 1 Clarify ─► 2 Map current code ─► 3 Understanding check ─► 4 Design decisions ─► 5 Slice ─► 6 Prompts per PR
             gate                                    gate                     gate             gate
                                                                                                 │
-                        after each slice:  tips walkthrough  ◄──────────────────────────────────┘
-                        (diff vs plan, size budget, silent decisions, PR description)
+   per slice:  tips implement ─► you approve: start ─► AI builds it ─► walkthrough ─► you approve: commit ─► you approve: draft PR
+               (one slice per run; never merges; records who approved each slice in the plan's Delivery log)
 ```
 
 Everything is written to `.tips/plans/<ticket>/` in your repo: `plan.md` plus `slice-NN-*.md` prompts. Commit the plan so reviewers can read the *why* next to the PR. See [examples/add-coupon-codes](examples/add-coupon-codes/) for a full worked example.
@@ -58,10 +58,10 @@ your-repo/
 │
 ├── AGENTS.md                   ← Codex, Copilot coding agent, Cursor, Jules, Amp, Zed…
 ├── .agents/skills/tips/        ← Codex skill
-├── .claude/                    ← Claude Code: skill, /tips-plan, /tips-walkthrough, mapper subagent
+├── .claude/                    ← Claude Code: skill, /tips-plan, /tips-implement, /tips-walkthrough, mapper subagent
 ├── .github/                    ← Copilot: instructions, prompt files, planner + read-only mapper agents, skill
 ├── .cursor/                    ← Cursor: rule + commands
-├── .gemini/  GEMINI.md         ← Gemini CLI: /tips:plan, /tips:walkthrough
+├── .gemini/  GEMINI.md         ← Gemini CLI: /tips:plan, /tips:implement, /tips:walkthrough
 └── .windsurf/                  ← Windsurf: rule + workflows
 ```
 
@@ -82,15 +82,17 @@ Then commit `.tips/` and the generated tool files.
 
 ### Use it in your tool
 
-| Tool | Plan a ticket | Walk through a slice |
-|---|---|---|
-| Claude Code | `/tips-plan <ticket>` | `/tips-walkthrough` |
-| GitHub Copilot (VS Code) | `/tips-plan` prompt, or pick the **tips** agent | `/tips-walkthrough` |
-| Cursor | `/tips-plan <ticket>` | `/tips-walkthrough` |
-| Gemini CLI | `/tips:plan <ticket>` | `/tips:walkthrough` |
-| Windsurf | `/tips-plan` workflow | `/tips-walkthrough` |
-| Codex, Copilot coding agent, any AGENTS.md tool | "tips plan: <ticket>" | "tips walkthrough" |
-| ChatGPT / Claude.ai / any chat | paste `.tips/TIPS-BUNDLE.md` then your ticket | paste your diff and ask for the walkthrough |
+| Tool | Plan a ticket | Build the next slice | Walk through a slice |
+|---|---|---|---|
+| Claude Code | `/tips-plan <ticket>` | `/tips-implement` | `/tips-walkthrough` |
+| GitHub Copilot (VS Code) | `/tips-plan` prompt, or pick the **tips** agent | `/tips-implement` | `/tips-walkthrough` |
+| Cursor | `/tips-plan <ticket>` | `/tips-implement` | `/tips-walkthrough` |
+| Gemini CLI | `/tips:plan <ticket>` | `/tips:implement` | `/tips:walkthrough` |
+| Windsurf | `/tips-plan` workflow | `/tips-implement` | `/tips-walkthrough` |
+| Codex, Copilot coding agent, any AGENTS.md tool | "tips plan: <ticket>" | "tips implement" | "tips walkthrough" |
+| ChatGPT / Claude.ai / any chat | paste `.tips/TIPS-BUNDLE.md` then your ticket | paste a slice prompt into your coding tool | paste your diff and ask for the walkthrough |
+
+`tips implement` builds **one slice per run** and stops three times for your explicit yes: to start (on a new branch), to commit (as you, with a `TIPS-Slice:` trailer), and to push and open a **draft** PR. It never merges, approves, force-pushes or skips hooks. Each slice gets a row in the plan's **Delivery log** (branch, PR, checks, who approved), and `tips plan check` fails if a slice in review has none. `tips next` shows which slice is ready.
 
 The Claude Code plugin (`/tips:plan`) still works for people who'd rather install it once for every repo: see [Claude Code plugin](#claude-code-plugin).
 
@@ -170,6 +172,7 @@ Each PR names its slice in its description: `TIPS-Slice: SHOP-482-coupon-codes#5
 - `budget`: max changed lines and files per slice (default 200 / 10). `budget.exclude` adds globs that don't count.
 - `checks`: `error | warn | off` for `size`, `scope`, `plan`, `slice_reference` and `understanding` (a plan whose understanding questions were all skipped).
 - `budget.max_excluded_lines`: cap on lines in files that aren't counted (0 = no cap).
+- `pr.branch_format` (default `tips/{slug}/{nn}-{name}`) and `pr.ai_disclosure` (`body`, `trailer` or `none`): how the implement command names branches and discloses AI help in PRs.
 - `tools`: which AI tools to generate files for (`tips build` after changing).
 - `packs`: packs to always load. `pack_sources`: shared pack repos.
 

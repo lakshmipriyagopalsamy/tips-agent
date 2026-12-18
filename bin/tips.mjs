@@ -151,6 +151,7 @@ function bundle(c, out) {
     path.join(wf, 'templates', 'plan.md'),
     path.join(wf, 'templates', 'slice-prompt.md'),
     path.join(wf, 'prompts', 'walkthrough.md'),
+    path.join(wf, 'prompts', 'implement.md'),
     ...(exists(c.config) ? [c.config] : []),
     ...walk(c.packs),
   ];
@@ -438,6 +439,59 @@ function cmdPlan(pos, opt) {
   finish(counts, opt, `${files.length} plans checked`);
 }
 
+// Next slice to build: the first one in progress (resume), else the first todo whose dependencies are done.
+function cmdNext(pos, opt) {
+  const c = ctx(opt); requireInit(c);
+  const cfg = configOf(read(c.config));
+  let files = planFiles(c, pos[0]);
+  if (!files.length) die('No plans found. Plan a ticket first (the TIPS plan command).');
+  const parsed = files.map((f) => ({ f, p: parsePlan(read(f)) }));
+  let pick;
+  if (pos[0]) pick = parsed[0];
+  else {
+    const open = parsed.filter(({ p }) => p.slices.some((s) => s.status !== 'done'));
+    if (open.length > 1) die(`Several plans have unfinished slices: ${open.map(({ f }) => path.basename(path.dirname(f))).join(', ')}. Name one: tips next <slug>`);
+    pick = open[0] || parsed[0];
+  }
+  const { f, p } = pick;
+  const slug = path.basename(path.dirname(f));
+  const byN = new Map(p.slices.map((s) => [s.n, s]));
+  const isTodo = (s) => !s.status || s.status === 'todo';
+  const blockers = (s) => (s.dependsOn || []).filter((d) => byN.get(d)?.status !== 'done').map((d) => ({ n: d, status: byN.get(d)?.status || 'missing' }));
+  const branchFor = (s) => {
+    const fromPrompt = (s.prompt || '').match(/slice-\d+-([^/]+?)\.md$/);
+    const name = fromPrompt ? fromPrompt[1] : String(s.title || `slice-${s.n}`).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    const fmt = (cfg.pr && cfg.pr.branch_format) || 'tips/{slug}/{nn}-{name}';
+    return fmt.replace('{slug}', slug).replace('{nn}', String(s.n).padStart(2, '0')).replace('{n}', String(s.n)).replace('{name}', name);
+  };
+  const card = (s, resume) => ({
+    n: s.n, title: s.title, resume, branch: branchFor(s),
+    prompt: s.prompt ? path.relative(c.root, path.resolve(path.dirname(f), s.prompt)) : null,
+    implements: s.implements, filesExpected: s.expected, mustNotTouch: s.mustNotTouch,
+    tryIt: s.fields?.['try it'] || null, engineerReview: s.fields?.['engineer review'] || null,
+  });
+  const inProgress = p.slices.find((s) => s.status === 'in progress');
+  const ready = p.slices.find((s) => isTodo(s) && !blockers(s).length);
+  const next = inProgress ? card(inProgress, true) : ready ? card(ready, false) : null;
+  const inReview = p.slices.filter((s) => s.status === 'in review').map((s) => ({ n: s.n, title: s.title, pr: p.delivery.find((d) => d.n === s.n)?.pr || null }));
+  const waiting = p.slices.filter((s) => isTodo(s) && blockers(s).length).map((s) => ({ n: s.n, title: s.title, blockedBy: blockers(s) }));
+  const done = p.slices.filter((s) => s.status === 'done').length;
+  const out = { plan: slug, planFile: rel(c, f), audience: cfg.audience || 'engineer', total: p.slices.length, done, next, inReview, waiting };
+  if (opt.json) { process.stdout.write(JSON.stringify(out, null, 2) + '\n'); return; }
+
+  log(`${slug}: ${done} of ${p.slices.length} slices done`);
+  if (next) {
+    log(`\n${next.resume ? 'Resume' : 'Next'}: slice ${next.n} — ${next.title}`);
+    if (next.prompt) log(`  Prompt:  ${next.prompt}`);
+    log(`  Branch:  ${next.branch}`);
+    if (next.filesExpected.length) log(`  Changes: ${next.filesExpected.join(', ')}`);
+    if (next.engineerReview) log(`  Engineer review: ${next.engineerReview}`);
+  } else if (done === p.slices.length) log('\nAll slices are done.');
+  else log('\nNo slice is ready yet.');
+  for (const r of inReview) log(`  In review: slice ${r.n} — ${r.title}${r.pr ? `  (${r.pr})` : ''}. Mark it done once merged.`);
+  for (const w of waiting) log(`  Waiting: slice ${w.n} — ${w.title} (needs ${w.blockedBy.map((b) => `slice ${b.n}: ${b.status}`).join(', ')})`);
+}
+
 function cmdCheck(opt) {
   const c = ctx(opt); requireInit(c);
   const cfg = configOf(read(c.config));
@@ -588,6 +642,8 @@ Checks (deterministic: same result every run, usable in CI)
   check [--base ref] [--plan slug --slice n] [--json] [--warn-only]
                                      Count changed lines vs the budget; compare files with the slice's scope.
                                      Slice can also come from TIPS_SLICE=<slug>#<n> or "TIPS-Slice:" in TIPS_PR_BODY.
+  next [<slug>] [--json]             The next slice to build (resumes one in progress), its prompt and branch,
+                                     and slices waiting on reviews. Used by the implement command.
   ci github                          Write .github/workflows/tips.yml running all checks on pull requests.
   --strict                           Treat warnings as failures (validate, plan check).
 
@@ -611,6 +667,7 @@ else ({
   validate: () => cmdValidate(opt),
   plan: () => cmdPlan(pos, opt),
   check: () => cmdCheck(opt),
+  next: () => cmdNext(pos, opt),
   ci: () => cmdCi(pos, opt),
   bundle: () => cmdBundle(opt),
 }[cmd] || (() => die(`unknown command "${cmd}". Run \`tips --help\`.`)))();

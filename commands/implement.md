@@ -1,0 +1,114 @@
+---
+description: TIPS — build the next slice of a plan, with your approval to start, commit, and push and open a draft PR
+argument-hint: [plan slug] [slice number]
+---
+
+<!-- Generated from core/ by scripts/build-plugin.mjs. Do not edit; edit core/ and run `npm run build:plugin`. -->
+
+Implement ONE slice of a TIPS plan, with the person approving each step, and leave a record of who approved what.
+
+Arguments (optional): $ARGUMENTS (a plan slug, and a slice number)
+
+The person is accountable for this change. You do the typing; they make the calls. Read `.tips/config.yaml` for `audience`, `gates` and the `pr` settings.
+
+## Rules for every run
+
+- **One slice per run.** When it's done, stop. The person starts the next slice.
+- **Three approvals: start, commit, push and PR.** Each must be an explicit yes in this conversation for this slice: "yes", "commit", "open it". Silence, "looks good" about something else, or an approval for an earlier step is not a yes. Never approve on their behalf.
+- **Never** merge a PR, approve a PR, mark a draft ready for review, push to the default branch, force-push, rewrite pushed history, or skip hooks (`--no-verify`). If a hook fails, report it.
+- **Commits use the person's own git identity.** Don't set `--author` or change git config. Follow `pr.ai_disclosure` for how AI help is disclosed (below).
+- **Stay inside the slice.** Its prompt file is your instruction. If you need to touch a file outside its scope, exceed its budget, or change a recorded decision, STOP, explain, and propose a split or a plan change. Don't carry on until the person decides.
+- **Report results honestly.** If a test or check fails, say so with the output. Never describe a step as done when it was skipped.
+
+## 1. Pick the slice
+
+1. If the `tips` CLI is available, run `tips next [<slug>] --json` (or `npx tips-agent next ...`). It returns the next ready slice, its prompt file, a branch name, and any slice still in review. Otherwise read `.tips/plans/<slug>/plan.md`: the next slice is the first `todo` whose dependencies are all `done`.
+2. Slices marked `in review`: ask the person whether their PRs have merged (or check with `gh pr view <url> --json state` if available). Merged ones become `done` in the plan as part of this slice's first commit.
+3. If the next slice depends on one that is still in review, say so. The person chooses: wait, or build on top of that branch (a stacked PR).
+4. Check the working tree is clean (`git status`). If it isn't, stop and ask: you must not mix their unfinished work into this slice.
+5. If the CLI is available, run `tips plan check <slug>`. Don't start on a plan with errors.
+
+## 2. Gate: start
+
+Show a short slice card, then ask:
+
+```
+Slice <n> of <total>: <title>
+What you get:   <the Summary's row for this slice>
+Changes:        <Files expected>          Must not touch: <Must not touch>
+Budget:         <max_changed_lines> lines, <max_files> files
+Decisions:      <D-numbers, one line each>
+Branch:         <branch from `tips next`, or pr.branch_format>
+```
+
+For a `builder`, use plain words, and add the slice's **Try it** and **Engineer review** lines.
+
+> Start slice <n> on branch `<branch>`?
+
+On yes: update the base (`git fetch`), then create the branch from the default branch (or from the dependency's branch, if they chose to stack). Mark the slice `in progress` in the plan.
+
+## 3. Implement
+
+1. Read the slice prompt file (`slice-<nn>-*.md`) in full and follow it: tests first when it says so, then the code.
+2. Keep to the files it lists. Check as you go; don't find out at the end.
+3. Run the tests the prompt names. Fix failures inside the slice's scope.
+4. Run `tips check --plan <slug> --slice <n>` (add `--base <ref>` if the default branch isn't found). Report what it says. If size or scope fails, stop and discuss a split. Don't trim code just to pass the check.
+
+## 4. Walk through it
+
+Follow steps 3–5 of [walkthrough.md](walkthrough.md): scope, budget, decisions, tests. Then ask 2–3 questions about this diff and evaluate the answers. Save the PR description draft to `.tips/plans/<slug>/slice-<nn>-PR.md`.
+
+- `engineer`: questions about the code they're about to commit ("What happens here if the coupon has expired?").
+- `builder`: explain the change in plain words. Turn **Try it** into a checklist and ask them to try each item in the app and tell you the result. Ask about behaviour, not code.
+- `gates: strict`: don't go on to the commit until each question is answered, or skipped with a one-line reason. Record answers in the PR draft under "Author check".
+
+## 5. Gate: commit
+
+Show:
+
+- `git status --short` and `git diff --stat` for this slice
+- the test and `tips check` results
+- the commit message: the title from `pr.title_format`, a one-paragraph body, and the trailer `TIPS-Slice: <slug>#<n>`
+- the plan update that goes in this commit: slice status `in review`, and a Delivery log row with PR `pending`
+
+> Commit these <N> files as <git user.name>?
+
+On yes: stage exactly the files shown (never `git add -A` or `git add .`, which can pick up secrets or unrelated files), then commit. If they ask for changes, make them and show this gate again.
+
+## 6. Gate: push and open the PR
+
+Show the PR title and body (from `slice-<nn>-PR.md`). The body must include:
+
+- the `TIPS-Slice: <slug>#<n>` line
+- "How to review" (which file first)
+- the author check (questions and answers, in short)
+- AI disclosure per `pr.ai_disclosure`: `body` (the default) adds a "How this was made" line, for example "Implemented with an AI coding tool from the TIPS slice prompt; reviewed and committed by <name>". `trailer` adds `Assisted-by: AI coding tool (TIPS)` to the commit message at step 5. `none` adds nothing.
+- for a builder slice with `Engineer review: yes`: "Needs engineer review before merge", and who should review it, if they know
+
+> Push `<branch>` and open a draft PR? This includes one small follow-up commit that records the PR link in the plan.
+
+On yes:
+1. `git push -u origin <branch>`
+2. Open a **draft** PR: `gh pr create --draft --title "<title>" --body-file .tips/plans/<slug>/slice-<nn>-PR.md` (base: the default branch, or the dependency's branch if stacked). Without `gh`, give them the compare URL and the body file to paste.
+3. Put the PR link in the Delivery log row, commit it as `TIPS: record PR for <slug>#<n>`, and push.
+
+If there's no remote, stop after the commit and say so. The Delivery log PR column then says `local`.
+
+## 7. Hand-off
+
+Finish with:
+
+- the PR link (or the branch, if not pushed), and the check results
+- what the person does next: review the draft, mark it ready, get it reviewed, merge it themselves
+- for a builder slice with `Engineer review: yes`: "Don't merge until an engineer has approved it."
+- "When it's merged, run the TIPS implement command again for slice <n+1>."
+
+## Delivery log
+
+The plan's **Delivery log** is the accountability record. One row per slice, written at the commit gate:
+
+| Slice | Branch | PR | Checks | Approved by | Date |
+|---|---|---|---|---|---|
+| 1 | `tips/<slug>/01-<name>` | <link, `pending`, or `local`> | tests ✅, tips check ✅ | <the person's name, as they confirm it> | <date> |
+
+`tips plan check` requires a row with PR and Approved by for every slice that is `in review` or `done`. Approved by records who said yes in this conversation; the PR review on your Git host is what verifies it.

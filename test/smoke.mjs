@@ -24,7 +24,7 @@ try {
 
   step('core workflow and packs installed', () => {
     for (const p of ['.tips/config.yaml', '.tips/workflow/WORKFLOW.md', '.tips/workflow/prompts/plan.md',
-      '.tips/workflow/prompts/walkthrough.md', '.tips/workflow/agents/codebase-mapper.md',
+      '.tips/workflow/prompts/walkthrough.md', '.tips/workflow/prompts/implement.md', '.tips/workflow/agents/codebase-mapper.md',
       '.tips/packs/core/design-basics.md', '.tips/packs/domains/payments.md', '.tips/packs/languages/typescript-node.md'])
       assert.ok(has(p), `missing ${p}`);
   });

@@ -9,6 +9,7 @@ description: Turn a ticket, story or requirement into an understood, decided and
 
 - To plan a ticket: read [../../core/WORKFLOW.md](../../core/WORKFLOW.md) and follow it exactly. Bundled packs are in [../../packs/](../../packs/); the repository's own packs are in `.tips/packs/`.
 - To walk through a finished slice: follow [../../core/prompts/walkthrough.md](../../core/prompts/walkthrough.md).
+- To build the next slice with approval to start, commit, and push and open a PR: follow [../../core/prompts/implement.md](../../core/prompts/implement.md).
 - For Phase 2, delegate to the `codebase-mapper` subagent.
 
 If the repository has its own `.tips/workflow/WORKFLOW.md` (installed with `tips init`), prefer that copy: it is the version the team pinned.

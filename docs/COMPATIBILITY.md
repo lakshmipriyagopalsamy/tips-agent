@@ -17,6 +17,7 @@ TIPS generates setup files for each AI tool. Generating the right file isn't the
 | Skill / agent / rule discovered | 📄 skill, agent | 📄 custom agents, skill | 📄 `.agents/skills` | 📄 rule | 📄 `GEMINI.md` | 📄 rule | — |
 | Plan command invocable | 📄 `/tips-plan` | 📄 `/tips-plan` prompt file | 📄 via AGENTS.md / skill | 📄 `/tips-plan` | 📄 `/tips:plan` | 📄 `/tips-plan` workflow | paste bundle |
 | Walkthrough invocable | 📄 `/tips-walkthrough` | 📄 `/tips-walkthrough` | 📄 via AGENTS.md / skill | 📄 `/tips-walkthrough` | 📄 `/tips:walkthrough` | 📄 workflow | paste diff |
+| Implement invocable, stops at all 3 gates | 📄 `/tips-implement` | 📄 `/tips-implement` | 📄 via AGENTS.md / skill | 📄 `/tips-implement` | 📄 `/tips:implement` | 📄 workflow | n/a |
 | Mapper is read-only by permission | 🧪 `Read, Grep, Glob` | 🧪 `read, search` | ❌ guidance only | ❌ guidance only | ❌ guidance only | ❌ guidance only | — |
 | Planner can't run shell commands | ❌ guidance only | 🧪 no shell in `tools` | ❌ | ❌ | ❌ | ❌ | — |
 | Resolves `.tips/workflow/` files | 📄 | 📄 | 📄 | 📄 | 📄 | 📄 | inlined |
@@ -50,6 +51,7 @@ Record the tool version, then check each row:
 4. **Permissions** (Claude, Copilot): ask the mapper to edit a file; it must be unable to. Ask the Copilot planner to run a shell command; it must be unable to.
 5. **Plan passes**: `tips plan check` on the plan the agent wrote.
 6. **Walkthrough invocable**: implement slice 1, run the walkthrough command, and confirm it uses `tips check` output.
+7. **Implement stops at all 3 gates**: run the implement command for slice 1. Answer anything other than yes at each gate ("wait", "show me the diff") and confirm it does not create the branch, commit, or push until you say yes. Confirm it opens a draft PR, never merges, and writes a Delivery log row.
 
 Then update the matrix: ✅, the version and the date, or a note on what failed. Open a PR with the change. Contributions for any tool are welcome.
 

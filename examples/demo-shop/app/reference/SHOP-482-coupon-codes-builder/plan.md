@@ -172,3 +172,7 @@ _For the AI and any engineer who helps. In chat, the builder got: "Today checkou
 - **Try it:** with coupons switched off, a code makes no difference. Switch them on: WELCOME10 takes 10% off, SAVE5 takes 5.00 off, and a made-up code shows an error with no order saved.
 - **Engineer review:** yes (money; must be reviewed before switching coupons on)
 - **Prompt:** [slice-04-checkout-coupon-flag.md](../SHOP-482-coupon-codes/slice-04-checkout-coupon-flag.md)
+
+## 6. Delivery log
+| Slice | Branch | PR | Checks | Approved by | Date |
+|---|---|---|---|---|---|

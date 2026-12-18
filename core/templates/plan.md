@@ -83,3 +83,9 @@
 - **Try it:** <audience builder only: what they can click, type or see after this step>
 - **Engineer review:** <audience builder only: yes (reason) for money, personal data, logins, security or stored data; otherwise no>
 - **Prompt:** [slice-01-<name>.md](slice-01-<name>.md)
+
+## 6. Delivery log
+<!-- Written by the TIPS implement command at each slice's commit gate. One row per slice that has been committed.
+     `tips plan check` requires PR and Approved by for every slice that is "in review" or "done". -->
+| Slice | Branch | PR | Checks | Approved by | Date |
+|---|---|---|---|---|---|
