@@ -226,7 +226,11 @@ The plan and one prompt per slice are saved in `.tips/plans/<ticket>/`. Run `tip
 
 It never merges or approves. You mark the PR ready, get it reviewed and merge it. The plan's **Delivery log** records the branch, PR, check results and your name for each slice, plus the tool and model that built it and the Mirror files it read. When the PR is merged, run the command again for the next slice.
 
-**In a different tool or model**: run `tips handoff <plan>`. It checks the plan is ready, then shows how to start the next slice in each tool you've set up, with the suggested model. Choose a stronger model when you're unsure: redoing a slice costs more than the difference. If the implementer has to ask for something the prompt left out, it lists it under **Prompt gaps** in the PR draft; fix the later prompts before you build them.
+**With a different model**: start the fresh session, pick the model, and run the implement command as above.
+
+**In a different tool**: run `tips handoff <plan>`. It checks the plan is ready, then shows how to start the next slice in each tool you've set up, with the suggested model.
+
+It's the same workflow either way, and you can choose again for each slice. When you're unsure, pick the stronger model. Always use a fresh session: it works only from the plan you approved, so it shows up anything the prompt is missing. If the implementer has to ask for something the prompt left out, it lists it under **Prompt gaps** in the PR draft; fix the later prompts before you build them.
 
 **By hand**: create a branch, open a fresh AI session, paste `slice-01-*.md`, and let it implement. Then run the walkthrough (Step 8) and add the Delivery log row yourself.
 
@@ -444,6 +448,7 @@ Every ticket
   /tips-plan <ticket>      then: tips plan check <slug>               (Gemini /tips:plan · others: "tips plan: <ticket>")
   answer → decide → approve slices
   per slice: fresh session + /tips-implement → approve start → approve commit → approve draft PR → review → merge
+            (switch model: pick it in the fresh session · switch tool: tips handoff <slug> --to <tool>)
             (PR description includes  TIPS-Slice: <slug>#<n>)
 
 CI (once)

@@ -12,7 +12,7 @@ Passing tests show that code does what the tests check. They don't show that any
 | The TIPS workflow | The **engineering process** that agent is told to follow |
 | The `tips` command | **Deterministic checks** that give the same answer whatever the AI did |
 
-The TIPS planner and implementer are not new AI models, and they don't compete with your coding tool. They run inside it. TIPS is meant to stay that way: a lightweight layer, not another agent platform.
+TIPS is one workflow with two steps, planning and building. The planner and implementer agents are optional shortcuts into those steps, not new AI models or separate products. They run inside your coding tool. TIPS is meant to stay that way: a lightweight layer, not another agent platform.
 
 ## Agent or skill?
 
@@ -25,7 +25,7 @@ The file format isn't the difference. A modern skill can hold a multi-step workf
 1. **Comprehension is checked, not assumed.** Before design, the engineer answers questions about the current code, the answers are evaluated, and the result is recorded, including when it was skipped. After each slice they answer questions about the diff.
 2. **People own the decisions and the transitions.** The AI proposes, a person decides, and the plan records who. Starting a slice, committing, and opening a PR are three separate approvals.
 3. **Instructions are backed by checks.** The AI is told to stay inside the slice. Then `tips check` compares the real diff with that slice's files and line budget, on your machine and in CI.
-4. **The process belongs to the team, not the tool.** Plans and prompts are files in your repository. You can plan in one AI tool and build in another.
+4. **The process belongs to the team, not the tool.** Plans and prompts are files in your repository. You can switch model or tool between planning and building, or at any slice.
 
 ## Compared with other projects
 

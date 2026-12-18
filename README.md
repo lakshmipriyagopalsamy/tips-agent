@@ -34,7 +34,7 @@ TIPS puts human decisions and small PRs back at the centre without slowing peopl
 - **Understanding is checked.** The engineer answers questions about the code and the diff. The answers are evaluated and recorded, and so is skipping them.
 - **Decisions have owners.** The AI proposes, a person decides, and the plan says who. Start, commit and open PR are three separate approvals.
 - **Instructions are backed by checks.** The AI is *told* to stay in scope; `tips check` *compares the real diff* with the slice's files and line budget, locally and in CI.
-- **The process isn't tied to one tool.** Plan in one AI tool, build in another.
+- **One workflow, any model or tool.** Switch between planning and building, or at any slice. The approvals and checks stay the same.
 
 We haven't proven it's better than other approaches; that needs a controlled study. [Why TIPS](docs/WHY-TIPS.md) covers agents vs skills, how it compares with Spec Kit and BMAD, what we don't claim, and the study we'd like to run.
 
@@ -70,7 +70,7 @@ your-repo/
 │
 ├── AGENTS.md                   ← Codex, Copilot coding agent, Cursor, Jules, Amp, Zed…
 ├── .agents/skills/tips/        ← Codex skill
-├── .claude/                    ← Claude Code: skill, /tips-plan, /tips-implement, /tips-walkthrough, planner + implementer agents, mapper subagent
+├── .claude/                    ← Claude Code: skill, /tips-plan, /tips-implement, /tips-walkthrough, optional planner/implementer agents, mapper subagent
 ├── .github/                    ← Copilot: instructions, prompt files, planner, implementer + read-only mapper agents, skill
 ├── .cursor/                    ← Cursor: rule + commands
 ├── .gemini/  GEMINI.md         ← Gemini CLI: /tips:plan, /tips:implement, /tips:walkthrough
@@ -110,9 +110,19 @@ Plans are **short and grounded**. Every section is a picture, a few one-line bul
 
 `tips implement` builds **one slice per run** and stops three times for your explicit yes: to start (on a new branch), to commit (as you, with a `TIPS-Slice:` trailer), and to push and open a **draft** PR. It never merges, approves, force-pushes or skips hooks. Each slice gets a row in the plan's **Delivery log** (branch, PR, checks, who approved), and `tips plan check` fails if a slice in review has none. `tips next` shows which slice is ready.
 
-### Plan in one tool, build in another
+### One workflow. Switch model or tool at any slice.
 
-The plan and slice prompts are files in your repo, so the **planner** and the **implementer** can be different AI tools and different models. Plan in Claude Code and build in Copilot, or the other way round.
+The plan and slice prompts are files in your repo, so nothing ties building to the tool or model that did the planning. The plan, approvals and checks are the same every way:
+
+| You want | Do this |
+|---|---|
+| Same tool, same model | `/tips-plan <ticket>`, then `/tips-implement` in a fresh session |
+| Same tool, another model | Start a fresh session, pick the model, then `/tips-implement` |
+| Another tool | `tips handoff <plan> --to copilot`, then follow the steps it prints |
+
+You can choose again for every slice: a light model for the tests, a strong one for the money rules.
+
+**Use a fresh session for each slice**, even with the same tool and model. In the planning session the AI remembers your conversation and can quietly fill gaps in the slice prompt. A fresh session works only from the plan you approved, so it shows whether the prompt is complete, and it doesn't carry the long planning chat.
 
 ```bash
 tips build --tools claude,copilot                # set up both tools (the list replaces the old one)
@@ -120,11 +130,10 @@ tips handoff <plan>                              # is the plan ready? how do I s
 tips handoff <plan> --to copilot --model strong  # one tool, your own choice of tier (or a model name)
 ```
 
-- **Planner**: maps the code, asks the questions, records your decisions, slices. It defaults to a strong model (`models.planner`). Start it with the plan command, `claude --agent tips-planner`, or Copilot's **tips** agent.
-- **Implementer**: builds one approved slice in a fresh session, with the same three approvals. Start it with the implement command, `claude --agent tips-implementer --model <model>`, or Copilot's **tips-implementer** agent.
-- **Model per slice**: each slice suggests `light`, `standard` or `strong`, by risk. `models` in the config maps those to each tool's model names. It's a suggestion: whoever runs the slice chooses.
-- `tips handoff` **refuses** until the plan passes `tips plan check`, every decision is approved, the slices are approved, and earlier slices the next one needs are done.
-- The plan records **Planned with** and, for each slice, **Built with** (tool and model), so you can compare combinations later. These are self-reported.
+- **Suggested model:** each slice suggests `light`, `standard` or `strong`, by risk. `models` in the config maps those to each tool's model names. It's a suggestion: whoever runs the slice chooses.
+- **Readiness:** `tips handoff` refuses until the plan passes `tips plan check`, every decision and the slices are approved, and the earlier slices it needs are done.
+- **Record:** the plan notes which tool and model planned it and built each slice, so you can compare combinations later. These are self-reported.
+- **Optional shortcuts:** `claude --agent tips-planner` and `claude --agent tips-implementer --model <model>`, or Copilot's **tips** and **tips-implementer** agents. They follow the same workflow files as the commands; there's nothing extra to install.
 
 TIPS doesn't start the other tool for you: `tips handoff` prints the command or the steps. No pairing has been verified end to end yet ([compatibility matrix](docs/COMPATIBILITY.md#tool-pairs)).
 

@@ -4,6 +4,7 @@
 
 - New [Why TIPS](docs/WHY-TIPS.md) page: what TIPS is and isn't, agents vs skills, comparison with Spec Kit and BMAD, what we don't claim, and the study that would test it.
 - DOI in the README and citation file.
+- README and Playbook describe TIPS as one workflow where you can switch model or tool at any slice. The planner and implementer agents are optional shortcuts. No behaviour change.
 
 ## 0.9.0: plan in one tool, build in another
 
