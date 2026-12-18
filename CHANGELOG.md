@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New [Why TIPS](docs/WHY-TIPS.md) page: what TIPS is and isn't, agents vs skills, comparison with Spec Kit and BMAD, what we don't claim, and the study that would test it.
+- DOI in the README and citation file.
+
 ## 0.9.0: plan in one tool, build in another
 
 The planner and the implementer are now separate agents. Use a different AI tool or model for each.

@@ -1,6 +1,7 @@
 # TIPS
 
 [![Test](https://github.com/lakshmipriyagopalsamy/tips-agent/actions/workflows/test.yml/badge.svg)](https://github.com/lakshmipriyagopalsamy/tips-agent/actions/workflows/test.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25397833.svg)](https://doi.org/10.5281/zenodo.25397833)
 
 **Ticket → Implementation → PR, in Slices.**
 
@@ -25,6 +26,17 @@ AI makes generating code cheap. It doesn't make *understanding* code cheap, for 
 3. **Authors lose confidence.** The engineer is accountable for code they can't fully explain.
 
 TIPS puts human decisions and small PRs back at the centre without slowing people down. Most of the time goes into the questions that matter.
+
+### What makes TIPS different
+
+**TIPS keeps a named human accountable for AI-written code, from ticket to pull request.** It isn't another coding agent: it runs inside the one you already use, and adds what passing tests can't show.
+
+- **Understanding is checked.** The engineer answers questions about the code and the diff. The answers are evaluated and recorded, and so is skipping them.
+- **Decisions have owners.** The AI proposes, a person decides, and the plan says who. Start, commit and open PR are three separate approvals.
+- **Instructions are backed by checks.** The AI is *told* to stay in scope; `tips check` *compares the real diff* with the slice's files and line budget, locally and in CI.
+- **The process isn't tied to one tool.** Plan in one AI tool, build in another.
+
+We haven't proven it's better than other approaches; that needs a controlled study. [Why TIPS](docs/WHY-TIPS.md) covers agents vs skills, how it compares with Spec Kit and BMAD, what we don't claim, and the study we'd like to run.
 
 **New here?** Try the 30-minute demo, `npm run demo -- ../tips-demo-shop` ([walkthrough](docs/PLAYBOOK.md#2-try-it-the-demo-shop)), then read the [Playbook](docs/PLAYBOOK.md): how implementers, reviewers, tech leads and non-technical builders use TIPS day to day, plus a 4-week rollout plan. Not technical? Start with the [builder quick start](docs/BUILDER-QUICKSTART.md).
 
@@ -262,7 +274,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Packs are the easiest place to start.
 
 ## Cite
 
-Citation details are in [CITATION.cff](CITATION.cff). On GitHub, use **Cite this repository**.
+Gopalsamy, L. P. (2026). *TIPS: Ticket → Implementation → PR, in Slices* [Software]. Zenodo. https://doi.org/10.5281/zenodo.25397833
+
+That DOI always leads to the latest version; version 0.9.0 is [10.5281/zenodo.25397834](https://doi.org/10.5281/zenodo.25397834). On GitHub, you can also use **Cite this repository**.
 
 ## License
 
