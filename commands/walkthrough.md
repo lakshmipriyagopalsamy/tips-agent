@@ -17,7 +17,9 @@ Arguments (optional): $ARGUMENTS
    - **Decisions**: for each decision the slice implements, does the code follow it? Cite `path:line`. Flag any new decision the code made silently (new error handling style, new dependency, new data structure, swallowed exceptions, unbounded loops).
    - **Tests**: do the tests cover the slice's acceptance check?
 4. Ask me 2–3 questions about the diff that a reviewer would ask ("Why does X catch and continue here?"). Evaluate my answers as in the comprehension check. This is to build confidence, so be constructive.
-5. Write a PR description draft to `.tips/plans/<slug>/slice-<nn>-PR.md` with these sections: Summary (one paragraph), Why (link to ticket and decisions), What changed (grouped by intent, not by file), How to review (the order to read files in), How it was tested, Rollback, plus the review checklist from loaded skill packs.
+5. Write a PR description draft to `.tips/plans/<slug>/slice-<nn>-PR.md` with these sections: Summary (one paragraph), Why (link to ticket and decisions), What changed (grouped by intent, not by file), How to review (the order to read files in), How it was tested, Rollback, plus the 5–7 review checklist items from loaded skill packs most relevant to this slice.
 6. Mark the slice `in review` in plan.md.
+
+If `audience` in `.tips/config.yaml` is `builder` (or `non-technical`): explain the change in plain language, with no code. Turn the slice's **Try it** line into a short checklist they can run in the app, ask your questions about behaviour, not code, and keep the PR description's "How to review" for the engineer. If the slice says `Engineer review: yes`, say clearly that an engineer must review it before it is merged.
 
 Do not modify source code.

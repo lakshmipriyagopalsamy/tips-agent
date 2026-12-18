@@ -183,11 +183,14 @@ You get 3–5 questions such as *"Which other code reads `subtotal_cents`?"*
 
 - Answer in your own words. Short answers are fine.
 - 🟡 or ❌ is not a failure: the agent fills the gap with code references. That gap was going to surface in review anyway; better now.
-- In a real emergency you can type `skip`. It's recorded in the plan.
+- In a real emergency you can type `skip`. The agent asks for a one-line reason and records it. `tips plan check` warns when every question was skipped, and your team can make that an error (`checks.understanding: error`).
 
 ### Step 5: Make the design decisions (about 10 minutes)
 
-Each decision comes with options, a recommendation and its consequences.
+The agent shows you the plan's **Summary**: what will change, what to watch out for, and the decisions. It doesn't paste the whole plan into the chat. Decisions come in two groups:
+
+- **Your decisions**: the ones that need your judgement (behaviour users notice, money, data, real trade-offs). Usually 2–4, each with options, a recommendation and its consequences.
+- **Routine decisions**: already answered by a team pack or convention. One line each, so you can read and accept them together, or promote one to "your decision".
 
 - **Accept, change or defer** each one. "Accept D1, D3. For D2 use option B. Defer D5 to slice 4."
 - If you aren't sure, **ask your lead now, with the decision text**. A two-minute question here replaces a 40-comment PR thread.
@@ -235,12 +238,17 @@ For a typical 3–5 point story, the planning steps take **30–40 minutes**. Th
 
 ## 4. Non-technical builder
 
-Set `audience: non-technical` in `.tips/config.yaml` (or ask your engineer to). Then:
+You're building an app with AI and you don't read code. TIPS still helps you own what you ship: you own **what the app does**, step by step, and an engineer checks the risky parts.
 
-- You'll be asked about **behaviour**, not code: *"If a customer enters an expired code, what should they see?"*
-- Design decisions are explained in plain language: what the choice means for users, cost and risk.
-- **Get an engineer to approve the decision log and the slice list** before you build anything that touches money, personal data, security or production data. TIPS marks these decisions for you.
-- Build slice by slice with the prompts. Run the walkthrough before you share each change. It writes a summary an engineer can review quickly.
+Set it up with `tips init --audience builder`, or set `audience: builder` in `.tips/config.yaml`. Then:
+
+- **You approve one screen.** Each plan starts with a plain-language Summary: what will change, what to watch out for, the decisions that are yours, and the steps. No file names or code. The technical detail is further down, for the AI and any engineer who helps you.
+- **You're asked about behaviour, not code**: *"If a customer enters an expired code, what should they see?"*
+- **Your decisions are product decisions**: *"If a code is wrong, should checkout stop, or carry on without a discount?"* Technical choices are listed as routine decisions with the AI's recommended default, and you can ask about any of them.
+- **Every step says what to try**, for example *"Type WELCOME10 at checkout: the total drops by 10%."* After building each step, try it. The walkthrough turns this into a short checklist.
+- **Some steps need an engineer.** Any step that touches money, personal data, logins or security, or changes stored data, is marked `Engineer review: yes`. Don't put it live until an engineer has looked at it.
+
+Be clear about what this means: you can stand behind how the app behaves, not behind how the code is written. The plan records which decisions you made and which were defaults you accepted. That's honest, and it tells an engineer exactly where to look.
 
 ---
 

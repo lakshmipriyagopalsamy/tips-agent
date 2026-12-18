@@ -427,7 +427,7 @@ function cmdPlan(pos, opt) {
   const files = opt.file ? [path.resolve(opt.file)] : (requireInit(c), planFiles(c, pos[1]));
   const counts = { errors: 0, warnings: 0 };
   for (const f of files) {
-    const res = checkPlanFile(read(f), { budget: cfg.budget, planDir: path.dirname(f) });
+    const res = checkPlanFile(read(f), { budget: cfg.budget, planDir: path.dirname(f), audience: cfg.audience, understanding: cfg.checks.understanding });
     log(`${rel(c, f)}  (status: ${res.plan.rawStatus || 'unknown'}, ${res.plan.decisions.length} decisions, ${res.plan.slices.length} slices)`);
     report(path.basename(path.dirname(f)), res, counts);
     if (!res.errors.length && !res.warnings.length) ok('complete for its status');
@@ -568,7 +568,7 @@ Usage: tips <command> [options]     (run from your repository root, or pass --di
 
 Setup
   init [--tools a,b] [--packs x,y]   Install or upgrade TIPS in this repo (.tips/) and generate tool files.
-       [--audience engineer|non-technical] [--gates strict|advisory] [--no-detect] [--force]
+       [--audience engineer|builder] [--gates strict|advisory] [--no-detect] [--force]
   build [--tools a,b] [--force]      Regenerate tool files (after changing tools).
   tools                              List supported AI tools.
 

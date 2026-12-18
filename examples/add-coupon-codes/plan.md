@@ -10,6 +10,32 @@
 | Packs loaded | core/design-basics, core/small-prs, languages/typescript-node, domains/payments, practices/feature-flags |
 | Last updated | 2026-12-16 |
 
+## Summary
+**What changes:** Customers can enter a coupon code at checkout and get a percentage or fixed amount off. Invalid codes are rejected with a clear error. The feature ships dark behind `checkout.coupons` and is switched on in staging in the last slice.
+
+**Watch out:** The revenue report job reads `subtotal_cents`, so its meaning stays the same (D4). Finance signed off the rounding rule (D3).
+
+**Understanding check:** 1 of 3 solid, 2 followed up and resolved (tax order, who reads `subtotal_cents`).
+
+**Your decisions** (need your judgement)
+| ID | In plain words | Chosen |
+|---|---|---|
+| D2 | Bad code: stop with an error, or ignore it? | 422 error; checkout can retry without a coupon |
+| D3 | How to round percentage discounts | Half-up to the cent (Finance) |
+| D4 | Does `subtotal_cents` start including discounts? | No: new `discount_cents` column |
+
+**Routine decisions** (team defaults, details in §4): D1 integer cents + currency (payments pack) · D5 flag, default off (feature-flags pack)
+
+**Slices** (6 PRs, largest about 110 lines)
+| # | What you get after this step | Size | Risk |
+|---|---|---|---|
+| 1 | Tests that pin today's totals | tests only | low |
+| 2 | Coupons table and repository, unused | 90 | low |
+| 3 | `discount_cents` on orders, always 0 | 40 | low |
+| 4 | Discount maths in one tested function | 70 | low |
+| 5 | Checkout applies coupons, flag off | 110 | medium |
+| 6 | Receipt shows the discount; flag on in staging | 60 | medium |
+
 ## 1. Requirement
 **Restatement:** A customer enters a code on checkout. If the code exists and has not expired, the order subtotal is reduced by a percentage or a fixed amount, and the discount is shown and stored on the order. Invalid or expired codes show an error and do not block checkout.
 

@@ -9,6 +9,30 @@
 | Packs loaded | core/design-basics, core/small-prs, team/shop-team, domains/payments, practices/feature-flags, practices/tdd |
 | Last updated | 2026-12-16 |
 
+## Summary
+**What changes:** Customers can type `WELCOME10` or `SAVE5` at checkout and pay less. Unknown or expired codes are rejected with an error and no order is created. Ships behind the `checkout.coupons` flag, off by default.
+
+**Watch out:** Finance's revenue report reads `subtotal_cents`, so its meaning stays the same (D4); changes to `src/reports/**` need Finance review.
+
+**Understanding check:** 1 of 3 solid, 2 followed up and resolved (discount before tax, who reads `subtotal_cents`).
+
+**Your decisions** (need your judgement)
+| ID | In plain words | Chosen |
+|---|---|---|
+| D2 | Bad code: stop with an error, or ignore it? | 422 `COUPON_INVALID`, no order |
+| D3 | How to round percentage discounts | Half-up to the cent (Finance) |
+| D4 | Does `subtotal_cents` start including discounts? | No: new `discount_cents` field |
+
+**Routine decisions** (team defaults, details in §4): D1 integer cents (payments pack) · D5 flag in `src/flags.js`, default off (team pack)
+
+**Slices** (4 PRs, largest about 80 lines)
+| # | What you get after this step | Size | Risk |
+|---|---|---|---|
+| 1 | Tests that pin today's checkout | tests only | low |
+| 2 | Coupon rules in one tested function, unused | 60 | low |
+| 3 | Orders can store a discount, always 0 | 20 | low |
+| 4 | Checkout accepts coupons, flag off | 80 | medium |
+
 ## 1. Requirement
 **Restatement:** At checkout a customer may send one coupon code. If it exists and has not expired, the subtotal is reduced by a percentage or a fixed amount before tax, and the discount is stored on the order and returned. Unknown or expired codes return an error and leave the order unchanged.
 

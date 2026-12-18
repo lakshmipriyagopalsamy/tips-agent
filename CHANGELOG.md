@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0: approval summary and builder audience
+
+From the first real run on the demo shop: the plan was 208 lines, plus five prompts of 80–97 lines, and approving it meant reading all of it.
+
+### Added
+- **One-screen Summary** at the top of every plan: what changes, what to watch out for, the understanding-check result, your decisions, routine decisions, and the slices. Gates show this in chat, not the full plan. `tips plan check` warns when it's missing, still a placeholder, or longer than 40 lines.
+- **Two kinds of decision.** "Your decisions" need the owner's judgement and are presented one by one. "Routine decisions" follow a team pack or convention and are listed one line each. Both are recorded in the decision log.
+- **`audience: builder`** for non-technical people building an app (`non-technical` is the older name and still works). The Summary is in plain language, questions are about behaviour, their decisions are product decisions, and each slice has **Try it** (what to try after this step) and **Engineer review** (yes for money, personal data, logins, security or stored data). `tips plan check` requires `Try it` on every slice and warns when a builder's Summary mentions files or code. `tips init --audience builder` sets it.
+- **`checks.understanding`** (`warn` by default): `tips plan check` reports a plan where every understanding question was skipped. Set it to `error` to require the comprehension check. Skips must now give a reason (`skipped: <reason>`); a skip with no reason is a warning.
+
+### Changed
+- Slice sections in the plan are one line per field; the full test list and context live only in the slice prompt.
+- Reviewer checklists in slice prompts are the 5–7 items most relevant to that slice, not every item from every pack. `tips plan check` warns above 7.
+- The walkthrough explains changes in plain language for builders and turns **Try it** into a checklist.
+- Both example plans have a Summary.
+
 ## 0.4.1: release hardening
 
 From an external review of 0.4.0.

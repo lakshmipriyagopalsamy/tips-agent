@@ -40,5 +40,5 @@ Reply with a PR walkthrough:
 
 Put this line in the PR description: `TIPS-Slice: <slug>#<n>`
 
-Reviewer checklist (from team packs):
+Reviewer checklist (the 5–7 items from team packs most relevant to this slice; not every pack item):
 - [ ] ...

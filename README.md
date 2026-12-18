@@ -165,10 +165,10 @@ Each PR names its slice in its description: `TIPS-Slice: SHOP-482-coupon-codes#5
 
 `.tips/config.yaml`:
 
-- `audience: engineer | non-technical`: non-technical builders get questions about behaviour, never code.
+- `audience: engineer | builder`: for a non-technical person building an app, the plan's Summary is in plain language, questions are about behaviour (never code), decisions they own are product decisions, and every slice says what to **try** and whether it needs **engineer review**. `non-technical` is the older name and still works.
 - `gates: strict | advisory`: in strict mode the agent is instructed not to move on until the current phase is done (guidance, see above). Advisory records gaps and continues.
 - `budget`: max changed lines and files per slice (default 200 / 10). `budget.exclude` adds globs that don't count.
-- `checks`: `error | warn | off` for `size`, `scope`, `plan` and `slice_reference`.
+- `checks`: `error | warn | off` for `size`, `scope`, `plan`, `slice_reference` and `understanding` (a plan whose understanding questions were all skipped).
 - `budget.max_excluded_lines`: cap on lines in files that aren't counted (0 = no cap).
 - `tools`: which AI tools to generate files for (`tips build` after changing).
 - `packs`: packs to always load. `pack_sources`: shared pack repos.

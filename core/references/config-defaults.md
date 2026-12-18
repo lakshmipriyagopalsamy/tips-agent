@@ -3,7 +3,9 @@
 Used when the repository has no `.tips/config.yaml`. Teams override any key there.
 
 ```yaml
-# Who is implementing. engineer | non-technical
+# Who is implementing. engineer | builder (a non-technical person building an app;
+# the older name non-technical also works). Builders get plain-language summaries,
+# behaviour questions, "Try it" steps, and engineer review flagged for risky slices.
 audience: engineer
 
 # strict: phases do not advance until a gate is passed.
@@ -30,6 +32,7 @@ checks:
   scope: warn     # PR files vs the slice's "Files expected" / "Must not touch"
   plan: error     # plan complete for its status; slice estimates within budget
   slice_reference: warn   # PR must name its slice ("TIPS-Slice: <plan>#<n>" or "TIPS-Slice: none <reason>"); error = required
+  understanding: warn     # plan check flags a plan whose understanding questions were all skipped; error = required
 
 # Where plans are written, relative to the repo root.
 plans_dir: .tips/plans
