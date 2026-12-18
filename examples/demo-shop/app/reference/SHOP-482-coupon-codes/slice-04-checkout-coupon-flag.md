@@ -12,6 +12,20 @@ Add `src/flags.js` with `isOn(name)` (reads `process.env.FLAGS`, comma-separated
 - `POST /checkout` → `handleCheckout` (`src/server.js:7`) → `quote()` (`src/checkout.js:5`) → `computeTax()` (`src/tax.js:4`) → `createOrder()` (`src/orders.js:4`).
 - All money is integer cents. `src/reports/revenue.js` treats `subtotal_cents` as goods sold.
 
+## Shape
+`isOn(name) → boolean` · `quote(cart, { discountCents = 0 }) → { subtotalCents, discountCents, taxCents, totalCents }`
+
+## Make it look like the code around it
+- **Mirror:** `src/server.js:9` for the error response, `src/tax.js` for the flags module. Read it first. Match its structure, naming, error handling and test style.
+- **Conventions here:**
+  - Money is integer cents: `*Cents` in code, `*_cents` on stored orders (`src/checkout.js:3`, `src/orders.js:8`)
+  - Bad input to a pure function throws `TypeError` or `RangeError` (`src/tax.js:5`)
+  - HTTP errors return `{ status, json: { code, message } }`, codes in UPPER_SNAKE (`src/server.js:9`)
+  - Small modules of exported functions, one comment line on top, no classes (`src/tax.js:1`)
+  - Tests: `node:test` with `assert/strict`, one behaviour per `test()` (`test/tax.test.js:1`)
+- Reuse existing helpers before writing new ones. Add no new dependency or pattern unless a decision says so.
+- If the mirrored code does something you think is wrong, follow it anyway and say so in your walkthrough. Don't fix it in this slice.
+
 ## Decisions already made (do not re-decide)
 - **D2:** unknown/expired code → 422 `{ code: "COUPON_INVALID", message }`, no order created.
 - **D4:** `subtotal_cents` unchanged; tax is computed on `subtotal − discount`; store `discount_cents`.
@@ -35,6 +49,6 @@ If you believe a decision is wrong or impossible, STOP and explain why instead o
 - Run: `npm test`
 
 ## When you are done
-Reply with a PR walkthrough: summary, what changed (by intent), how to review (which file first), how it was tested, anything you were unsure about.
+Reply with a PR walkthrough: summary, what changed (by intent), how to review (which file first), how it was tested, where the code differs from the Mirror and why, anything you were unsure about.
 
 Put this line in the PR description: `TIPS-Slice: SHOP-482-coupon-codes#4`

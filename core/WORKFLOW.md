@@ -17,6 +17,9 @@ The implementer is accountable for the code they ship. Everything you do serves 
 - **Respect the gates** (config key `gates`). In `strict` mode you do not advance past a gate until it is passed.
 - **Be brief in chat; be complete in the plan file.** The plan file is the durable artifact the reviewer will read.
 - **Approval happens on one screen.** The plan opens with a **Summary** (see [Writing the Summary](#writing-the-summary)). At each gate, show the person only what they must decide, in the Summary's words. Never paste the full plan, code maps or slice details into chat unless they ask.
+- **Show, don't only tell.** Draw flows and data as small diagrams (see [Diagrams](#diagrams)). A reviewer should be able to see the change before reading about it.
+- **Picture, a few lines, then folded detail.** Every plan section follows the same shape: a diagram (where one helps), at most a few one-line bullets, and everything else inside `<details>`. Fold detail; never drop it. See [Keeping plans short](#keeping-plans-short).
+- **New code looks like the code around it.** Find how this repository already does things and say so, with examples (**Conventions here**), and give every slice an existing file to copy (**Mirror**). Prefer the existing way over a better-looking new one; a different way is a decision for the human.
 - Ask at most 3–5 questions at a time. Batch them. Number them so they can be answered as `1: ..., 2: ...`.
 
 ## How to read paths in this file
@@ -68,17 +71,18 @@ Gate 1: the implementer confirms or corrects the restatement and answers (or acc
 
 If your tool supports subagents, delegate the exploration to a read-only subagent using the instructions in [agents/codebase-mapper.md](agents/codebase-mapper.md) (it keeps raw file dumps out of the conversation). Otherwise follow those instructions yourself. Give it the restated requirement and acceptance criteria. If you cannot read the repository at all, ask the implementer to paste or describe the relevant code, and mark every claim that is based on their description rather than code you read.
 
-Produce a **Current state → Change** map in the plan:
+Produce a **Current state → Change** map in the plan, in this order (template: [templates/plan.md](templates/plan.md)):
 
-- **Entry points** — where requests/events/jobs enter the relevant flow (`path:line`).
-- **The flow today** — a short numbered walk through what happens now, 5–12 steps, each citing code.
-- **Data** — tables, schemas, models, caches, queues, external APIs touched.
-- **What this change will touch** — files/modules expected to change, and *why* each one.
-- **Blast radius** — callers, consumers, jobs, other teams' services or contracts that could be affected even if their files don't change.
-- **Existing tests** — what covers this area today, and notable gaps.
-- **Surprises** — dead code, duplicated logic, TODOs, inconsistent patterns, anything a reviewer would ask about.
+1. Two diagrams (see [Diagrams](#diagrams)): **Today**, how the flow works now, and **After this change**, the same flow with new and changed parts marked.
+2. Four one-line bullets, each citing `path:line`: **Will change** (file and why), **Blast radius** (callers, consumers, jobs, other teams' contracts that could break without their files changing), **Tests today** (what covers it, and the gap), **Surprises** (dead code, duplicated logic, inconsistent patterns: anything a reviewer would ask about).
+3. **Conventions here**: a table of 3–5 ways code is written in this area, each with a `path:line` example. Cover how errors are returned, how key values are represented (money, ids, dates), naming, and how tests are written. Take them from the code, not from general good practice. If the code is inconsistent, say which way is more common and cite both.
+4. A folded `<details>` block with the evidence: entry points, the flow today as 5–12 numbered steps, and the data touched, each step citing code.
 
-If there is no existing code (greenfield), say so and replace this with the proposed module layout and the conventions you will follow.
+Everything outside the diagrams, the table and `<details>` stays at 15 lines or fewer (`tips plan check` warns above that).
+
+**Evidence is checked.** `tips plan check` confirms every `` `path:line` `` you cite is a real file and that the line exists (config `checks.evidence`). Cite paths from the repository root, in backticks. This catches invented or outdated references; it can't prove the map is right, which is what the comprehension check and the human are for.
+
+If there is no existing code (greenfield), say so and replace this with the proposed module layout and the conventions you will follow (as decisions, since there's no code to cite). Draw the proposed layout as the "After" diagram.
 
 ## Phase 3 — Comprehension check
 
@@ -120,6 +124,8 @@ D<n>. <Question, phrased as a choice>
   Consequences: what gets easier / harder; what a reviewer should check
 ```
 
+When a decision changes the shape of data (a new field, table or type), add a small `erDiagram` or `classDiagram` of just the changed entity, before and after, under that decision.
+
 Typical decision areas: error handling and failure semantics, validation boundaries, data structures and complexity, idempotency/retries, transactions and consistency, concurrency, API/contract shape and backward compatibility, migrations, feature flags and rollout, observability, security/privacy, performance limits, testing strategy.
 
 Gate 4: show the Summary's decision part (what changes, watch out, your decisions, routine decisions). The implementer accepts, changes, or defers each decision. Record the final choice and who made it in the **Decision log**. For a routine decision accepted from the list, write `Decided by` as `default (<pack or convention>), accepted by <name>`. Set **Approved** to `yes` only after the owner has explicitly accepted that decision in this conversation, never on their behalf, and never for "accept all" without them reading the list. Leave it empty otherwise: `tips plan check` will flag it. A deferred decision must name the slice where it will be decided. Never proceed to slicing with an undecided decision that affects slice boundaries.
@@ -137,6 +143,8 @@ Every slice MUST:
 - State **how to verify** it (commands, manual steps) and **how to roll it back** (revert, flag off, etc.).
 - List the **decisions** (D-numbers) it implements, or `none`.
 - List **Files expected** and **Must not touch** as `paths/or/globs/**` in backticks. `tips check` compares them with the PR's changed files, so be specific.
+- Show its **Shape**: the new or changed signatures, types or data shapes, on one line with no bodies (`evaluateCoupon(code, subtotalCents, now) → { discountCents } | { error }`), or `none`. This lets the reviewer picture the code before it exists.
+- Name a **Mirror**: an existing file (and its test file) the new code should look like. Pick the closest thing that already exists: a sibling module, a similar endpoint, a similar test. `tips plan check` confirms it exists.
 
 Present a table: `# | Title | Why (one sentence) | Est. lines | Depends on | Risk`. Then, for the plan file, write each slice using the slice section of the template. Keep each field to one line: the full test list, context and conventions go in the slice prompt, not the plan.
 
@@ -148,11 +156,47 @@ Call out explicitly when a slice changes no behaviour (refactor, characterizatio
 
 Gate 5: show the Summary's slice part. The implementer approves the slice list or asks for changes (merge, split, reorder).
 
+## Keeping plans short
+
+A reviewer should understand a section in under a minute. Each one has the same shape:
+
+```
+[diagram, where one helps]
+• at most a few bullets, one line each, citing `path:line`
+▸ <details> with the evidence and the long explanation
+```
+
+Write `<details>` like this. The blank lines matter on GitHub:
+
+```
+<details><summary>Evidence: the flow today, step by step</summary>
+
+1. ...
+
+</details>
+```
+
+Limits (`tips plan check` warns above them): Summary 40 lines; Current state 15 visible lines; Decision log about 3 visible lines per decision under the table. Slice fields are one line each. Prompts carry the full detail, because the coding tool reads them and the reviewer doesn't have to.
+
+## Diagrams
+
+Use **Mermaid** in ```` ```mermaid ```` blocks. GitHub, GitLab, VS Code and most AI tools draw them, and they stay reviewable as text. Keep each one small, about 12 boxes at most: a diagram that needs scrolling has stopped helping.
+
+| Where | Diagram | Shows |
+|---|---|---|
+| Summary | `flowchart LR`, up to 8 boxes | How it will work after the change, in plain words |
+| Current state: Today | `sequenceDiagram` for a request or event flow; `flowchart` otherwise | Entry point → modules → data, as it is now |
+| Current state: After this change | `flowchart` | The same flow, new parts `:::new` and changed parts `:::changed` (define both with `classDef`), plus anything in the blast radius |
+| A decision that changes data | `erDiagram` or `classDiagram` | Only the changed entity, before and after |
+| Slices | generated | Run `tips plan graph --write`. Never draw the slice map by hand: the CLI builds it from the slices table, colours it by status, and `tips plan check` warns when it's out of date. Without the CLI, skip it |
+
+For an `engineer`, labels can name modules and functions. For a `builder`, use plain words only ("Checkout", "Coupon rules", "Saved order"), never file or function names. If the chat can't draw Mermaid, still write the diagrams into the plan file, and describe the flow in one or two sentences in chat.
+
 ## Writing the Summary
 
 The Summary is the first section of the plan and must fit on one screen (about 40 lines; `tips plan check` warns above that). Fill it in as you go: the decisions part after Phase 4, the slices part after Phase 5. Use the Summary section of [templates/plan.md](templates/plan.md):
 
-- **What changes**: 2–3 plain sentences about what users will notice.
+- **What changes**: 2–3 plain sentences about what users will notice, then the small "how it will work" diagram.
 - **Watch out**: 1–3 risks, and who needs to be told (another team, Finance, support).
 - **Understanding check**: one line, e.g. "4 of 5 solid, 1 followed up", or "skipped: <reason>".
 - **Your decisions**: one row each, in plain words, with the choice.
@@ -169,10 +213,10 @@ For each approved slice, write `.tips/plans/<slug>/slice-<nn>-<short-name>.md` u
 - The relevant current-state excerpt with `path:line` references.
 - The decisions it must follow, quoted from the decision log — so the coding tool cannot re-decide them.
 - Files expected to change and files that must NOT change.
-- Constraints from skill packs (conventions, error-handling style, logging, naming).
+- The slice's **Shape**, and how to look like the code around it: the **Mirror** files to read first, the plan's **Conventions here**, and constraints from skill packs not already shown by the Mirror.
 - Tests to add or update, and the acceptance check.
 - The size budget, and an instruction to **stop and report** rather than exceed it or touch out-of-scope files.
-- A request that the coding tool finish with a short **PR walkthrough**: what changed, why, how it was tested, what the reviewer should look at first.
+- A request that the coding tool finish with a short **PR walkthrough**: what changed, why, how it was tested, what the reviewer should look at first, and where the code differs from the Mirror and why.
 - The line `TIPS-Slice: <slug>#<n>` to put in the PR description, so `tips check` (and the CI workflow) can find the slice.
 
 ## Phase 7 — Hand-off

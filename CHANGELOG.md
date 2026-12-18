@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.8.0: short plans, grounded in the code
+
+Plans should be quick to read, tied to the real code, and lead to code that looks like it was always there.
+
+### Added
+- **Short sections.** Every plan section is a diagram, a few one-line bullets, and folded `<details>` for evidence and long explanations. `tips plan check` warns when the Current state has more than 15 visible lines, or the Decision log more than about 3 per decision (diagrams, tables and `<details>` don't count).
+- **Evidence check.** `tips plan check` confirms every backticked `path:line` in a plan is a real file and the line exists, resolving paths from the repository root. New config `checks.evidence: error | warn | off` (default `warn`). It catches invented or outdated references; it can't prove the map is right.
+- **Conventions here.** A table in the Current state of 3–5 ways code is written in this area (errors, money/ids/dates, naming, tests), each with a `path:line` example. `tips plan check` warns when it's missing, too short, or has rows with no example.
+- **Shape and Mirror on every slice.** `Shape` is the new or changed signatures, on one line with no bodies. `Mirror` is an existing file (and test file) the new code should look like; `tips plan check` warns when it's missing or doesn't exist.
+- Slice prompts gain **Shape** and **Make it look like the code around it** sections (read the Mirror first, follow the conventions, reuse helpers, add no new pattern without a decision), and the PR walkthrough reports **Fit**: where the code differs from the Mirror, and why.
+- The walkthrough and implement command check **Fit** and **Shape** before the commit gate.
+- All example plans, their prompts and the demo shop's plans use the new format. The demo-shop plans pass with 0 warnings against the real demo code.
+
+### Changed
+- `examples/add-coupon-codes` is a fictional code base, so its evidence check warns when run from this repository. Its header says so and points to the demo-shop plan, whose evidence is checked.
+
+## 0.7.0: diagrams in plans
+
+Reading a long text design isn't friendly: a picture of the flow is quicker to check and approve.
+
+### Added
+- **Diagrams in every plan**, in Mermaid (drawn by GitHub, GitLab, VS Code and most AI tools; reviewable as text):
+  - Summary: a small "how it will work" flow (up to 8 boxes; plain words for builders).
+  - Current state: **Today** (a sequence diagram or flowchart) and **After this change** (new parts `:::new`, changed parts `:::changed`).
+  - Decisions that change data: a small `erDiagram` or `classDiagram` of the changed entity.
+- **`tips plan graph [<slug>] [--write]`**: the **slice map**, generated from the slices table (never drawn by the AI), one box per slice coloured by status, arrows from dependencies, "⚑ engineer review" on flagged builder slices, and the Summary's plain-language rows for builders. `--write` keeps it in a marked block under Slices. The implement command rewrites it after each status change.
+- `tips plan check` warnings: no diagram in Current state (from status `mapped`), no slice map or an out-of-date one, empty diagrams, unknown diagram types, and diagrams over 40 lines. The builder "no code in the Summary" check now reads diagram labels too, without mistaking the fences for code.
+- All three example plans and the demo shop's plans have the diagrams.
+
 ## 0.6.1: review fixes before release
 
 From an external review of 0.6.0.

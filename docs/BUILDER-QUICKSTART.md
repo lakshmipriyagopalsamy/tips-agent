@@ -68,9 +68,9 @@ Then:
 2. **It explains how your app works today**, in plain sentences.
 3. **It checks your understanding** with a few questions about what should happen, for example *"If someone types an expired code, what should they see?"* There are no wrong answers: this is about you knowing what you're building. You can type `skip`, but it will ask why, and the plan records it.
 4. **You make the decisions.** It shows you a short list of choices that are yours, like *"If a code is wrong, should checkout stop, or carry on without a discount?"* Each one has a recommendation. Say "ok" or pick something else. Technical choices are listed separately with its recommended defaults: ask about any you're unsure of.
-5. **You approve the plan on one screen.** You'll see a Summary: what will change, what to watch out for, your decisions, and the steps. Read it. If something doesn't match what you want, say so now.
+5. **You approve the plan on one screen.** You'll see a Summary with a small picture of how it will work, then what will change, what to watch out for, your decisions, and the steps. Read it. If something doesn't match what you want, say so now.
 
-The full plan is saved in your project under `.tips/plans/`. You don't need to read the technical parts: they're for the AI and for any engineer who helps you.
+The full plan is saved in your project under `.tips/plans/`. Open `plan.md` in your editor's preview, or on GitHub, to see the pictures drawn: how your app works today, how it will work after the change (new parts in green), and a map of the steps, coloured as they get done. You don't need to read the technical parts: they're for the AI and for any engineer who helps you.
 
 ---
 

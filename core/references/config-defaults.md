@@ -33,6 +33,7 @@ checks:
   plan: error     # plan complete for its status; slice estimates within budget
   slice_reference: warn   # PR must name its slice ("TIPS-Slice: <plan>#<n>" or "TIPS-Slice: none <reason>"); error = required
   understanding: warn     # plan check flags a plan whose understanding questions were all skipped; error = required
+  evidence: warn          # plan check: cited `path:line` and Mirror files must exist; error = required
 
 # Scope check (tips check): changed files vs the slice's "Files expected".
 scope:

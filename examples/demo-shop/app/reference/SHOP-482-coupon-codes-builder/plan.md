@@ -12,6 +12,13 @@
 ## Summary
 **What changes:** Customers can type a coupon code at checkout and pay less. WELCOME10 takes 10% off and SAVE5 takes 5.00 off, until their expiry dates. A wrong or expired code shows an error, and the customer can try again. Coupons stay switched off until you turn them on for the campaign.
 
+```mermaid
+flowchart LR
+  A[Customer types a code] --> B{Code OK and<br/>not expired?}
+  B -- yes --> C[Price drops<br/>before tax] --> D[Order saved,<br/>discount shown]
+  B -- no --> E[Message: code<br/>not valid]
+```
+
 **Watch out:** Finance's revenue report must not change, so the discount is stored on its own. Three of the four steps handle money, so an engineer must review them before they go live.
 
 **Understanding check:** 2 of 3 solid, 1 talked through (what a customer sees with a wrong code).
@@ -50,34 +57,50 @@
 2. Q: Where do coupons come from? — A: A fixed list for the launch campaign; adding one needs a small change by the AI.
 
 ## 2. Current state → Change
-_For the AI and any engineer who helps. In chat, the builder got: "Today checkout adds up the items, adds 8% tax and saves the order. Nothing handles discounts. Finance has a report that adds up what was sold, and it would give wrong numbers if a discount were mixed into the price."_
+**Today**
+```mermaid
+flowchart LR
+  A[Customer checks out] --> B[Add up the items] --> C[Add 8% tax] --> D[Save the order]
+  D -.-> R[Finance report<br/>adds up what was sold]
+```
 
-**Entry points**
-- `POST /checkout` → `handleCheckout` (`src/server.js:7`)
+**After this change**
+```mermaid
+flowchart LR
+  A[Customer checks out<br/>with a code] --> S{Coupons<br/>switched on?}:::new
+  S -- no --> B[Add up the items]
+  S -- yes --> K[Check the code]:::new
+  K -- not valid --> E[Show a message]:::new
+  K -- valid --> B
+  B --> X[Take off the discount]:::new --> C[Add tax]:::changed --> D[Save the order<br/>and the discount]:::changed
+  D -.-> R[Finance report<br/>unchanged]
+  classDef new fill:#dcfce7,stroke:#15803d,color:#14532d
+  classDef changed fill:#fef9c3,stroke:#a16207,color:#713f12
+```
 
-**Flow today**
-1. `handleCheckout` validates `cartId` and `items` (`src/server.js:8`).
+- **Will change:** `src/server.js:8` accepts `couponCode`; `src/checkout.js:13` taxes the discounted amount; `src/orders.js:4` stores `discount_cents`; new `src/coupons.js`, `src/flags.js`.
+- **Blast radius:** `src/reports/revenue.js:7` sums `subtotal_cents` as goods sold, so the subtotal must keep its meaning (D4).
+- **Tests today:** only `test/tax.test.js:5`; `quote()` and `handleCheckout()` have none, so slice 1 adds them.
+- **Surprises:** `quote()` doesn't validate `priceCents` or `quantity` (`src/checkout.js:10`). Out of scope; noted for a follow-up.
+
+**Conventions here** (new code must look like this)
+| Convention | Example |
+|---|---|
+| Money is integer cents: `*Cents` in code, `*_cents` on stored orders | `src/checkout.js:3`, `src/orders.js:8` |
+| Bad input to a pure function throws `TypeError` or `RangeError` | `src/tax.js:5` |
+| HTTP errors return `{ status, json: { code, message } }`, codes in UPPER_SNAKE | `src/server.js:9` |
+| Small modules of exported functions, one comment line on top, no classes | `src/tax.js:1` |
+| Tests: `node:test` with `assert/strict`, one behaviour per `test()` | `test/tax.test.js:1` |
+
+<details><summary>Evidence: entry point, flow and data, step by step</summary>
+
+1. `POST /checkout` enters `handleCheckout`, which checks `cartId` and `items` (`src/server.js:7`).
 2. `quote()` sums `priceCents × quantity` into `subtotalCents` (`src/checkout.js:9`).
-3. `computeTax()` applies 8% to the subtotal (`src/tax.js:4`).
-4. `createOrder()` stores `subtotal_cents`, `tax_cents`, `total_cents` (`src/orders.js:4`).
+3. `computeTax()` applies 8%, rounded to the cent (`src/tax.js:4`).
+4. `createOrder()` stores `subtotal_cents`, `tax_cents` and `total_cents`, and drops any other field (`src/orders.js:4`).
+5. Orders live in an in-memory array that stands in for the `orders` table (`src/orders.js:2`). No coupons exist.
 
-**Data**
-- In-memory `orders` (`src/orders.js:2`). No coupons exist.
-
-**Will change**
-- `src/server.js` — accept `couponCode`, map errors to 422.
-- `src/checkout.js` — apply discount before tax.
-- `src/orders.js` — new `discount_cents`.
-- New `src/coupons.js`, new `src/flags.js`.
-
-**Blast radius**
-- `src/reports/revenue.js:7` sums `subtotal_cents` as goods sold; it breaks silently if subtotal starts including discounts.
-
-**Existing tests / gaps**
-- Only `test/tax.test.js`. `quote()` and `handleCheckout` are untested.
-
-**Surprises**
-- `quote()` does not validate `priceCents` or `quantity`.
+</details>
 
 ## 3. Understanding check
 | # | Question | Answer (summary) | Result | Follow-up |
@@ -96,24 +119,57 @@ _For the AI and any engineer who helps. In chat, the builder got: "Today checkou
 | D5 | When coupons go live | straight away; off until switched on | flag `checkout.coupons` in `src/flags.js`, default off | Demo Builder | yes | 4 |
 
 **D2. If a code is wrong or expired, should checkout stop, or carry on without a discount?**
+Chosen: **stop and show an error.** The customer knows what happened and can fix the code or carry on.
+
+<details><summary>Context and options</summary>
+
 - Context: the customer typed the code expecting to pay less; carrying on silently would charge them more than they expected.
 - Options: A) carry on without the discount · B) stop and show an error.
-- Recommend: **B**. The customer knows what happened and can fix the code or carry on.
 - Consequences: one more error message to word; an engineer checks no order is saved on error.
 
+</details>
+
 **D3. 10% of 19.95 is 1.995. Round the discount up or down?**
+Chosen: **round half up**, the same way tax is rounded today. Finance agreed.
+
+<details><summary>Context and options</summary>
+
 - Context: money must be whole cents; the payments pack requires a decided rounding rule.
 - Options: A) round half up (customer gets the cent) · B) round down (the shop keeps it).
-- Recommend: **A**, the same way tax is rounded today. Finance agreed.
 - Consequences: at most half a cent per order in the customer's favour.
 
+</details>
+
 **D5. Turn coupons on straight away, or keep them off until the campaign starts?**
+Chosen: **off until you switch them on.** You can release safely and switch on when the email goes out.
+
+<details><summary>Context and options</summary>
+
 - Context: the payments pack says money changes ship switched off first.
 - Options: A) on when released · B) off until you switch them on.
-- Recommend: **B**. You can release safely and switch on when the email goes out.
 - Consequences: one extra small step later to switch coupons on.
 
+</details>
+
 ## 5. Slices
+
+<!-- TIPS:SLICE-MAP:BEGIN (generated by `tips plan graph --write`; do not edit by hand) -->
+```mermaid
+flowchart LR
+  S1["1 · Nothing visible: safety tests for today's che…<br/><i>todo</i>"]:::todo
+  S2["2 · The coupon rules exist, but checkout doesn't…<br/><i>todo</i><br/>⚑ engineer review"]:::todo
+  S3["3 · Orders can record a discount, always zero for…<br/><i>todo</i><br/>⚑ engineer review"]:::todo
+  S4["4 · Checkout accepts coupons when you switch them…<br/><i>todo</i><br/>⚑ engineer review"]:::todo
+  S1 --> S4
+  S2 --> S4
+  S3 --> S4
+  classDef done fill:#dcfce7,stroke:#15803d,color:#14532d
+  classDef review fill:#fef9c3,stroke:#a16207,color:#713f12
+  classDef progress fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+  classDef blocked fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+  classDef todo fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+<!-- TIPS:SLICE-MAP:END -->
 | # | Title | Why (one sentence) | Est. lines | Depends on | Risk | Status |
 |---|---|---|---|---|---|---|
 | 1 | Characterization tests for `quote()` and checkout | Pin today's behaviour before changing it | 0 | — | low | todo |
@@ -123,6 +179,8 @@ _For the AI and any engineer who helps. In chat, the builder got: "Today checkou
 
 ### Slice 1 — Characterization tests for `quote()` and checkout
 - **Purpose:** Pin current totals and responses so later slices can prove nothing changed with the flag off.
+- **Shape:** none (tests only)
+- **Mirror:** `test/tax.test.js` for test style
 - **Behaviour change:** no
 - **Implements:** none
 - **Files expected:** `test/checkout.test.js`
@@ -136,6 +194,8 @@ _For the AI and any engineer who helps. In chat, the builder got: "Today checkou
 
 ### Slice 2 — Pure `applyCoupon()` and coupon lookup
 - **Purpose:** Discount math, rounding and expiry in one pure function, not called yet.
+- **Shape:** `findCoupon(code, now) → coupon | null` · `applyCoupon(subtotalCents, coupon) → { discountCents }`
+- **Mirror:** `src/tax.js` for a small pure module, `test/tax.test.js` for tests
 - **Behaviour change:** no
 - **Implements:** D1, D3
 - **Files expected:** `src/coupons.js`, `test/coupons.test.js`
@@ -149,6 +209,8 @@ _For the AI and any engineer who helps. In chat, the builder got: "Today checkou
 
 ### Slice 3 — `discount_cents` on orders (default 0)
 - **Purpose:** Orders can store a discount while `subtotal_cents` keeps its meaning (D4).
+- **Shape:** `createOrder({ cartId, subtotalCents, discountCents = 0, taxCents, totalCents }) → order`
+- **Mirror:** `src/orders.js:4` itself: add the field the same way
 - **Behaviour change:** no (always 0 until slice 4)
 - **Implements:** D4
 - **Files expected:** `src/orders.js`, `test/orders.test.js`
@@ -162,6 +224,8 @@ _For the AI and any engineer who helps. In chat, the builder got: "Today checkou
 
 ### Slice 4 — Accept `couponCode` at checkout behind a flag
 - **Purpose:** With `checkout.coupons` on, apply a valid coupon before tax and store the discount.
+- **Shape:** `isOn(name) → boolean` · `quote(cart, { discountCents = 0 }) → { subtotalCents, discountCents, taxCents, totalCents }`
+- **Mirror:** `src/server.js:9` for the error response, `src/tax.js` for the flags module
 - **Behaviour change:** yes, only with the flag on.
 - **Implements:** D2, D4, D5
 - **Files expected:** `src/flags.js`, `src/checkout.js`, `src/server.js`, `test/checkout.coupons.test.js`

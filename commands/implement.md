@@ -53,18 +53,18 @@ For a `builder`, use plain words, and add the slice's **Try it** and **Engineer 
 
 > Start slice <n> on branch `<branch>`?
 
-On yes: create the branch from the confirmed base, `git switch -c <branch> <base>` (or from the dependency's branch, if they chose to stack), and check you're on it. Mark the slice `in progress` in the plan.
+On yes: create the branch from the confirmed base, `git switch -c <branch> <base>` (or from the dependency's branch, if they chose to stack), and check you're on it. Mark the slice `in progress` in the plan. Whenever you change a slice's status, run `tips plan graph <slug> --write` so the slice map matches.
 
 ## 3. Implement
 
-1. Read the slice prompt file (`slice-<nn>-*.md`) in full and follow it: tests first when it says so, then the code.
+1. Read the slice prompt file (`slice-<nn>-*.md`) in full and follow it: tests first when it says so, then the code. Read the slice's **Mirror** files before writing anything, and write the code to fit its **Shape** and the plan's **Conventions here**.
 2. Keep to the files it lists. Check as you go; don't find out at the end.
 3. Run the tests the prompt names. Fix failures inside the slice's scope.
 4. Run `tips check --plan <slug> --slice <n>` (add `--base <ref>` if the default branch isn't found). Report what it says. If size or scope fails, stop and discuss a split. Don't trim code just to pass the check.
 
 ## 4. Walk through it
 
-Follow steps 3–5 of [walkthrough.md](walkthrough.md): scope, budget, decisions, tests. Then ask 2–3 questions about this diff and evaluate the answers. Save the PR description draft to `.tips/plans/<slug>/slice-<nn>-PR.md`.
+Follow steps 3–5 of [walkthrough.md](walkthrough.md): scope, budget, decisions, fit with the Mirror and conventions, shape, tests. Then ask 2–3 questions about this diff and evaluate the answers. Save the PR description draft to `.tips/plans/<slug>/slice-<nn>-PR.md`.
 
 - `engineer`: questions about the code they're about to commit ("What happens here if the coupon has expired?").
 - `builder`: explain the change in plain words. Turn **Try it** into a checklist and ask them to try each item in the app and tell you the result. Ask about behaviour, not code.

@@ -15,6 +15,8 @@ Arguments (optional): $ARGUMENTS
    - **Scope**: files changed that the slice did not expect, and expected files left untouched.
    - **Budget**: changed lines and files vs. the budget. If over, propose where to split.
    - **Decisions**: for each decision the slice implements, does the code follow it? Cite `path:line`. Flag any new decision the code made silently (new error handling style, new dependency, new data structure, swallowed exceptions, unbounded loops).
+   - **Fit**: compare the diff with the slice's **Mirror** file and the plan's **Conventions here**. List each place it differs (structure, naming, error handling, test style, a new helper where one already existed) with `path:line`. Each difference needs a reason, or a fix before commit.
+   - **Shape**: do the new signatures match the slice's **Shape** line? A changed signature is a silent decision.
    - **Tests**: do the tests cover the slice's acceptance check?
 4. Ask me 2–3 questions about the diff that a reviewer would ask ("Why does X catch and continue here?"). Evaluate my answers as in the comprehension check. This is to build confidence, so be constructive.
 5. Write a PR description draft to `.tips/plans/<slug>/slice-<nn>-PR.md` with these sections: Summary (one paragraph), Why (link to ticket and decisions), What changed (grouped by intent, not by file), How to review (the order to read files in), How it was tested, Rollback, plus the 5–7 review checklist items from loaded skill packs most relevant to this slice.

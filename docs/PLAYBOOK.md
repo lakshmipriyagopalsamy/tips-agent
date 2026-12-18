@@ -171,7 +171,11 @@ The agent restates the ticket, proposes acceptance criteria and lists open quest
 
 ### Step 3: Read the current-state map (about 5 minutes)
 
-The agent maps how the code works today, with `file:line` references, and what your change will touch.
+The agent maps how the code works today, with `file:line` references, and what your change will touch. It starts with two small diagrams: **Today**, and **After this change** with new parts in green and changed parts in yellow.
+
+- **Start with the diagrams.** If the "after" picture surprises you, say so now: that's the cheapest moment to change course.
+- **Check Conventions here.** Three to five lines on how code is written in this area, each with an example. If one is wrong, every slice will copy the mistake, so correct it now.
+- The step-by-step evidence is folded under **Evidence**. Open it when something in the bullets doesn't match what you know.
 
 - **Open two or three of the cited files.** Do it. It's what turns "the AI said" into "I know".
 - Read **Blast radius** carefully: it lists callers and jobs that break silently.
@@ -251,7 +255,7 @@ You're building an app with AI and you don't read code. TIPS still helps you own
 
 Set it up with `tips init --audience builder`, or set `audience: builder` in `.tips/config.yaml`. Then:
 
-- **You approve one screen.** Each plan starts with a plain-language Summary: what will change, what to watch out for, the decisions that are yours, and the steps. No file names or code. The technical detail is further down, for the AI and any engineer who helps you.
+- **You approve one screen.** Each plan starts with a plain-language Summary with a small picture of how it will work: what will change, what to watch out for, the decisions that are yours, and the steps. No file names or code. The technical detail is further down, for the AI and any engineer who helps you.
 - **You're asked about behaviour, not code**: *"If a customer enters an expired code, what should they see?"*
 - **Your decisions are product decisions**: *"If a code is wrong, should checkout stop, or carry on without a discount?"* Technical choices are listed as routine decisions with the AI's recommended default, and you can ask about any of them.
 - **Every step says what to try**, for example *"Type WELCOME10 at checkout: the total drops by 10%."* Run `/tips-implement`: it builds one step, then gives you a short checklist to try in the app before it asks to save (commit) the step.
@@ -267,7 +271,7 @@ A TIPS PR comes with context. Use it.
 
 1. **Look at the TIPS CI check**: size against the budget, and files against the slice scope. If it's red, ask for a split before reading any code.
 2. **Read the PR description**: it tells you which file to read first.
-3. **Skim the plan** (`.tips/plans/<ticket>/plan.md`): the decision log for the decisions this slice implements, and the slice's purpose and scope.
+3. **Skim the plan** (`.tips/plans/<ticket>/plan.md`): the **After this change** diagram and the **slice map** show where this PR fits; the slice's **Shape** says what the code should look like from outside, and its **Mirror** names the existing file to compare it with; then the decision log for the decisions this slice implements, and the slice's purpose and scope.
 4. **Review against the slice, not the whole feature.** Ask:
    - Does it do exactly the one thing in its title?
    - Does the code follow the recorded decisions?

@@ -12,6 +12,13 @@
 ## Summary
 **What changes:** Customers can type `WELCOME10` or `SAVE5` at checkout and pay less. Unknown or expired codes are rejected with an error and no order is created. Ships behind the `checkout.coupons` flag, off by default.
 
+```mermaid
+flowchart LR
+  A[Customer sends couponCode] --> B{Valid and<br/>not expired?}
+  B -- yes --> C[Discount before tax] --> D[Order saved with<br/>discount_cents]
+  B -- no --> E[422 COUPON_INVALID<br/>no order]
+```
+
 **Watch out:** Finance's revenue report reads `subtotal_cents`, so its meaning stays the same (D4); changes to `src/reports/**` need Finance review.
 
 **Understanding check:** 1 of 3 solid, 2 followed up and resolved (discount before tax, who reads `subtotal_cents`).
@@ -50,32 +57,65 @@
 2. Q: Where do coupons come from? — A: A static list in code for the launch campaign (assumption, agreed with PM).
 
 ## 2. Current state → Change
-**Entry points**
-- `POST /checkout` → `handleCheckout` (`src/server.js:7`)
+**Today**
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as server.js handleCheckout
+  participant Q as checkout.js quote
+  participant T as tax.js computeTax
+  participant O as orders.js createOrder
+  participant R as reports/revenue.js
+  C->>S: POST /checkout {cartId, items}
+  S->>Q: quote(cart)
+  Q->>T: computeTax(subtotalCents)
+  T-->>Q: taxCents
+  Q-->>S: subtotal, tax, total
+  S->>O: createOrder(totals)
+  O-->>S: order
+  S-->>C: 201 order
+  R->>O: later, sums subtotal_cents and tax_cents
+```
 
-**Flow today**
-1. `handleCheckout` validates `cartId` and `items` (`src/server.js:8`).
+**After this change**
+```mermaid
+flowchart LR
+  C[Client<br/>+ couponCode] --> S[handleCheckout<br/>validates couponCode]:::changed
+  S --> F{flag<br/>checkout.coupons}:::new
+  F -- off --> Q[quote<br/>discount before tax]:::changed
+  F -- on --> CP[coupons.js<br/>applyCoupon]:::new
+  CP -- invalid or expired --> E[422 COUPON_INVALID]:::new
+  CP -- discount --> Q
+  Q --> T[computeTax]
+  Q --> O[createOrder<br/>+ discount_cents]:::changed
+  O -.-> R[revenue report<br/>subtotal_cents unchanged]
+  classDef new fill:#dcfce7,stroke:#15803d,color:#14532d
+  classDef changed fill:#fef9c3,stroke:#a16207,color:#713f12
+```
+
+- **Will change:** `src/server.js:8` accepts `couponCode`; `src/checkout.js:13` taxes the discounted amount; `src/orders.js:4` stores `discount_cents`; new `src/coupons.js`, `src/flags.js`.
+- **Blast radius:** `src/reports/revenue.js:7` sums `subtotal_cents` as goods sold, so the subtotal must keep its meaning (D4).
+- **Tests today:** only `test/tax.test.js:5`; `quote()` and `handleCheckout()` have none, so slice 1 adds them.
+- **Surprises:** `quote()` doesn't validate `priceCents` or `quantity` (`src/checkout.js:10`). Out of scope; noted for a follow-up.
+
+**Conventions here** (new code must look like this)
+| Convention | Example |
+|---|---|
+| Money is integer cents: `*Cents` in code, `*_cents` on stored orders | `src/checkout.js:3`, `src/orders.js:8` |
+| Bad input to a pure function throws `TypeError` or `RangeError` | `src/tax.js:5` |
+| HTTP errors return `{ status, json: { code, message } }`, codes in UPPER_SNAKE | `src/server.js:9` |
+| Small modules of exported functions, one comment line on top, no classes | `src/tax.js:1` |
+| Tests: `node:test` with `assert/strict`, one behaviour per `test()` | `test/tax.test.js:1` |
+
+<details><summary>Evidence: entry point, flow and data, step by step</summary>
+
+1. `POST /checkout` enters `handleCheckout`, which checks `cartId` and `items` (`src/server.js:7`).
 2. `quote()` sums `priceCents × quantity` into `subtotalCents` (`src/checkout.js:9`).
-3. `computeTax()` applies 8% to the subtotal (`src/tax.js:4`).
-4. `createOrder()` stores `subtotal_cents`, `tax_cents`, `total_cents` (`src/orders.js:4`).
+3. `computeTax()` applies 8%, rounded to the cent (`src/tax.js:4`).
+4. `createOrder()` stores `subtotal_cents`, `tax_cents` and `total_cents`, and drops any other field (`src/orders.js:4`).
+5. Orders live in an in-memory array that stands in for the `orders` table (`src/orders.js:2`). No coupons exist.
 
-**Data**
-- In-memory `orders` (`src/orders.js:2`). No coupons exist.
-
-**Will change**
-- `src/server.js` — accept `couponCode`, map errors to 422.
-- `src/checkout.js` — apply discount before tax.
-- `src/orders.js` — new `discount_cents`.
-- New `src/coupons.js`, new `src/flags.js`.
-
-**Blast radius**
-- `src/reports/revenue.js:7` sums `subtotal_cents` as goods sold; it breaks silently if subtotal starts including discounts.
-
-**Existing tests / gaps**
-- Only `test/tax.test.js`. `quote()` and `handleCheckout` are untested.
-
-**Surprises**
-- `quote()` does not validate `priceCents` or `quantity`.
+</details>
 
 ## 3. Understanding check
 | # | Question | Answer (summary) | Result | Follow-up |
@@ -93,7 +133,42 @@
 | D4 | Meaning of `subtotal_cents` | store discounted value; add `discount_cents` | add `discount_cents`; subtotal unchanged | Demo Engineer | yes | 3, 4 |
 | D5 | Rollout | always on; flag default off | flag `checkout.coupons` in `src/flags.js`, default off | Demo Engineer | yes | 4 |
 
+**D2:** an error tells the customer what happened; a silent ignore would charge more than they expected. Reviewers check: no order is saved on error.
+**D4:** `revenue.js` keeps working unchanged. Reviewers check: `subtotal_cents` is never the discounted amount.
+
+<details><summary>D4: order data after the change</summary>
+
+```mermaid
+erDiagram
+  ORDER {
+    int subtotal_cents "sum of line items, unchanged"
+    int discount_cents "NEW, 0 when no coupon"
+    int tax_cents "8% of subtotal minus discount"
+    int total_cents "subtotal - discount + tax"
+  }
+```
+
+</details>
+
 ## 5. Slices
+
+<!-- TIPS:SLICE-MAP:BEGIN (generated by `tips plan graph --write`; do not edit by hand) -->
+```mermaid
+flowchart LR
+  S1["1 · Characterization tests for quote() and checko…<br/><i>todo</i>"]:::todo
+  S2["2 · Pure applyCoupon() and coupon lookup<br/><i>todo</i>"]:::todo
+  S3["3 · discount_cents on orders (default 0)<br/><i>todo</i>"]:::todo
+  S4["4 · Accept couponCode at checkout behind a flag<br/><i>todo</i>"]:::todo
+  S1 --> S4
+  S2 --> S4
+  S3 --> S4
+  classDef done fill:#dcfce7,stroke:#15803d,color:#14532d
+  classDef review fill:#fef9c3,stroke:#a16207,color:#713f12
+  classDef progress fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+  classDef blocked fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+  classDef todo fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+<!-- TIPS:SLICE-MAP:END -->
 | # | Title | Why (one sentence) | Est. lines | Depends on | Risk | Status |
 |---|---|---|---|---|---|---|
 | 1 | Characterization tests for `quote()` and checkout | Pin today's behaviour before changing it | 0 | — | low | todo |
@@ -103,6 +178,8 @@
 
 ### Slice 1 — Characterization tests for `quote()` and checkout
 - **Purpose:** Pin current totals and responses so later slices can prove nothing changed with the flag off.
+- **Shape:** none (tests only)
+- **Mirror:** `test/tax.test.js` for test style
 - **Behaviour change:** no
 - **Implements:** none
 - **Files expected:** `test/checkout.test.js`
@@ -115,6 +192,8 @@
 
 ### Slice 2 — Pure `applyCoupon()` and coupon lookup
 - **Purpose:** Discount math, rounding and expiry in one pure function, not called yet.
+- **Shape:** `findCoupon(code, now) → coupon | null` · `applyCoupon(subtotalCents, coupon) → { discountCents }`
+- **Mirror:** `src/tax.js` for a small pure module, `test/tax.test.js` for tests
 - **Behaviour change:** no
 - **Implements:** D1, D3
 - **Files expected:** `src/coupons.js`, `test/coupons.test.js`
@@ -127,6 +206,8 @@
 
 ### Slice 3 — `discount_cents` on orders (default 0)
 - **Purpose:** Orders can store a discount while `subtotal_cents` keeps its meaning (D4).
+- **Shape:** `createOrder({ cartId, subtotalCents, discountCents = 0, taxCents, totalCents }) → order`
+- **Mirror:** `src/orders.js:4` itself: add the field the same way
 - **Behaviour change:** no (always 0 until slice 4)
 - **Implements:** D4
 - **Files expected:** `src/orders.js`, `test/orders.test.js`
@@ -139,6 +220,8 @@
 
 ### Slice 4 — Accept `couponCode` at checkout behind a flag
 - **Purpose:** With `checkout.coupons` on, apply a valid coupon before tax and store the discount.
+- **Shape:** `isOn(name) → boolean` · `quote(cart, { discountCents = 0 }) → { subtotalCents, discountCents, taxCents, totalCents }`
+- **Mirror:** `src/server.js:9` for the error response, `src/tax.js` for the flags module
 - **Behaviour change:** yes, only with the flag on.
 - **Implements:** D2, D4, D5
 - **Files expected:** `src/flags.js`, `src/checkout.js`, `src/server.js`, `test/checkout.coupons.test.js`

@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { stubCitedCode } from './_fixture.mjs';
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(PKG, 'bin', 'tips.mjs');
@@ -22,6 +23,7 @@ function repo() {
   const planDir = path.join(dir, '.tips/plans/SHOP-482-coupon-codes');
   fs.cpSync(path.join(PKG, 'examples/add-coupon-codes'), planDir, { recursive: true });
   const planPath = path.join(planDir, 'plan.md');
+  stubCitedCode(dir, fs.readFileSync(planPath, 'utf8'));
   const plan = (fn) => fs.writeFileSync(planPath, fn(fs.readFileSync(planPath, 'utf8')));
   return { dir, t, cfg, plan, planDir };
 }

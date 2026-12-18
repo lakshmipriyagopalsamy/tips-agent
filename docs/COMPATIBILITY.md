@@ -9,7 +9,7 @@ TIPS generates setup files for each AI tool. Generating the right file isn't the
 - ❌ **Not supported** by the tool.
 - — not applicable.
 
-## Matrix (TIPS 0.6.1)
+## Matrix (TIPS 0.8.0)
 
 | Capability | Claude Code | GitHub Copilot (VS Code) | Codex | Cursor | Gemini CLI | Windsurf | Chat AI (bundle) |
 |---|---|---|---|---|---|---|---|

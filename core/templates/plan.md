@@ -12,6 +12,12 @@
      No path:line references here. Audience builder: no file names or code terms. -->
 **What changes:** <2–3 plain sentences: what users will notice>
 
+```mermaid
+flowchart LR
+  %% How it will work after the change: up to 8 boxes, plain words
+  A[<who or what starts it>] --> B[<step>] --> C[<result>]
+```
+
 **Watch out:** <1–3 risks, and who needs to be told>
 
 **Understanding check:** <e.g. 4 of 5 solid, 1 followed up — or "skipped: <reason>">
@@ -43,15 +49,44 @@
 1. Q: ... — A: ...
 
 ## 2. Current state → Change
-**Entry points**
-**Flow today**
-1. ... (`path:line`)
+**Today**
+```mermaid
+sequenceDiagram
+  %% Entry point → modules → data, as it works now. About 12 boxes at most.
+  participant U as <caller>
+  participant A as <module>
+  U->>A: <request>
+```
 
-**Data**
-**Will change** (file — why)
-**Blast radius**
-**Existing tests / gaps**
-**Surprises**
+**After this change**
+```mermaid
+flowchart LR
+  %% Same flow; mark new parts :::new and changed parts :::changed
+  A[<module>] --> B[<new part>]:::new
+  classDef new fill:#dcfce7,stroke:#15803d
+  classDef changed fill:#fef9c3,stroke:#a16207
+```
+
+<!-- Next to the diagrams, at most 15 visible lines. Each bullet one line, with a `path:line` citation.
+     Evidence and long explanations go inside <details>: folded, not deleted. -->
+- **Will change:** <file — why, one line each>
+- **Blast radius:** <who else reads or calls this, and could break>
+- **Tests today:** <what covers it, and the gap>
+- **Surprises:** <anything odd that shapes the slices>
+
+**Conventions here** (new code must look like this)
+| Convention | Example |
+|---|---|
+| <how errors are returned> | `path:line` |
+| <how money / ids / dates are represented> | `path:line` |
+| <how tests are written> | `path:line` |
+
+<details><summary>Evidence: entry points, flow and data, step by step</summary>
+
+1. <step> (`path:line`)
+2. ...
+
+</details>
 
 ## 3. Understanding check
 | # | Question | Answer (summary) | Result | Follow-up |
@@ -63,15 +98,27 @@
 |---|---|---|---|---|---|---|
 | D1 | | | | | | |
 
-<Details for each decision: context, consequences, what reviewers should check.>
+<!-- Under the table, at most 3 visible lines per decision: the one-line reason and what reviewers should check.
+     Longer context goes in <details>. If a decision changes the shape of data, add a small erDiagram or classDiagram. -->
+**D1:** <why this option, one line>. Reviewers check: <one line>.
+
+<details><summary>D1: context and options</summary>
+
+<context, trade-offs, consequences>
+
+</details>
 
 ## 5. Slices
+<!-- Slice map: run `tips plan graph --write` after writing the slices table. It is generated; don't draw it. -->
+
 | # | Title | Why (one sentence) | Est. lines | Depends on | Risk | Status |
 |---|---|---|---|---|---|---|
 | 1 | | | | — | low | todo |
 
 ### Slice 1 — <title>
 - **Purpose:** <one sentence>
+- **Shape:** `newFunction(arg, other) → result`   (new or changed signatures only, no bodies; or `none`)
+- **Mirror:** `path/to/similar.ts` for structure, `path/to/similar.test.ts` for tests   (existing code the new code should look like)
 - **Behaviour change:** yes/no — <what callers/users notice>
 - **Implements:** D1, D3   (or `none` for refactors / tests)
 - **Files expected:** `path/to/file.ts`, `path/glob/**`   (paths in backticks — `tips check` compares them with the PR)

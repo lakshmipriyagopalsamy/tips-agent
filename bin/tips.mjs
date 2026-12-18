@@ -12,6 +12,7 @@ import { ADAPTERS, TOOL_IDS, GENERATED, LEGACY_FILES } from '../lib/adapters.mjs
 import { frontmatter, readListKey, setListKey, setScalarKey } from '../lib/yaml.mjs';
 import { checkConfig, checkPack, checkPlanFile, configOf, parsePlan, KIND_DIRS } from '../lib/validate.mjs';
 import { branchPreflight, checkChange, resolveBase, sliceRef } from '../lib/size.mjs';
+import { sliceGraph, writeGraph } from '../lib/diagram.mjs';
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8')).version;
@@ -422,13 +423,14 @@ function planFiles(c, slug) {
 }
 
 function cmdPlan(pos, opt) {
-  if (pos[0] !== 'check') die('usage: tips plan check [<plan-slug>] [--file <plan.md>] [--strict]');
+  if (pos[0] === 'graph') return cmdPlanGraph(pos, opt);
+  if (pos[0] !== 'check') die('usage: tips plan check [<plan-slug>] [--file <plan.md>] [--strict]\n       tips plan graph [<plan-slug>] [--file <plan.md>] [--write]');
   const c = ctx(opt);
   const cfg = exists(c.config) ? configOf(read(c.config)) : configOf('');
   const files = opt.file ? [path.resolve(opt.file)] : (requireInit(c), planFiles(c, pos[1]));
   const counts = { errors: 0, warnings: 0 };
   for (const f of files) {
-    const res = checkPlanFile(read(f), { budget: cfg.budget, planDir: path.dirname(f), audience: cfg.audience, understanding: cfg.checks.understanding });
+    const res = checkPlanFile(read(f), { budget: cfg.budget, planDir: path.dirname(f), audience: cfg.audience, understanding: cfg.checks.understanding, evidence: cfg.checks.evidence });
     log(`${rel(c, f)}  (status: ${res.plan.rawStatus || 'unknown'}, ${res.plan.decisions.length} decisions, ${res.plan.slices.length} slices)`);
     report(path.basename(path.dirname(f)), res, counts);
     if (!res.errors.length && !res.warnings.length) ok('complete for its status');
@@ -440,6 +442,26 @@ function cmdPlan(pos, opt) {
 }
 
 // Next slice to build: the first one in progress (resume), else the first todo whose dependencies are done.
+// Slice map (Mermaid) generated from the slices table: print it, or --write it into the plan.
+function cmdPlanGraph(pos, opt) {
+  const c = ctx(opt);
+  const cfg = exists(c.config) ? configOf(read(c.config)) : configOf('');
+  const files = opt.file ? [path.resolve(opt.file)] : (requireInit(c), planFiles(c, pos[1]));
+  if (!files.length) die('No plans found.');
+  if (!opt.write && files.length > 1) die(`Several plans: ${files.map((f) => path.basename(path.dirname(f))).join(', ')}. Name one, or use --write to update them all.`);
+  for (const f of files) {
+    const text = read(f);
+    const p = parsePlan(text);
+    if (!p.slices.length) { log(`${rel(c, f)}: no slices yet`); continue; }
+    const graph = sliceGraph(p, text, { audience: cfg.audience });
+    if (!opt.write) { log(graph); continue; }
+    const next = writeGraph(text, graph);
+    if (next === null) die(`${rel(c, f)}: no "## Slices" heading to put the slice map under`);
+    if (next === text) ok(`${rel(c, f)}: slice map up to date`);
+    else { write(f, next); ok(`${rel(c, f)}: slice map written`); }
+  }
+}
+
 function cmdNext(pos, opt) {
   const c = ctx(opt); requireInit(c);
   const cfg = configOf(read(c.config));
@@ -648,6 +670,7 @@ Shared org packs
 
 Checks (deterministic: same result every run, usable in CI)
   plan check [<slug>] [--file f]     Check plans are complete for their status and slices fit the budget.
+  plan graph [<slug>] [--write]      Slice map as a Mermaid diagram, from the slices table (--write puts it in the plan).
   check [--base ref] [--plan slug --slice n] [--json] [--warn-only]
                                      Count changed lines vs the budget; compare files with the slice's scope.
                                      Slice can also come from TIPS_SLICE=<slug>#<n> or "TIPS-Slice:" in TIPS_PR_BODY.

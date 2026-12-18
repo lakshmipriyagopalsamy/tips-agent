@@ -1,7 +1,7 @@
 # SHOP-482: Customers can apply a coupon code at checkout
 
 > Illustrative output for a fictional Node/TypeScript shop (`api/` Express + Postgres). Paths and line numbers are examples.
-> This file passes `tips plan check --file examples/add-coupon-codes/plan.md`.
+> It passes `tips plan check --file examples/add-coupon-codes/plan.md` with no errors. Because the code it cites isn't included, the evidence check warns that the cited files don't exist here. For a plan whose evidence is checked against real code, see [demo-shop](../demo-shop/app/reference/SHOP-482-coupon-codes/plan.md).
 
 | | |
 |---|---|
@@ -12,6 +12,13 @@
 
 ## Summary
 **What changes:** Customers can enter a coupon code at checkout and get a percentage or fixed amount off. Invalid codes are rejected with a clear error. The feature ships dark behind `checkout.coupons` and is switched on in staging in the last slice.
+
+```mermaid
+flowchart LR
+  A[Customer enters code] --> B{Valid?}
+  B -- yes --> C[Discount before tax] --> D[Order stores<br/>discount_cents] --> E[Receipt shows discount]
+  B -- no --> F[422 COUPON_INVALID]
+```
 
 **Watch out:** The revenue report job reads `subtotal_cents`, so its meaning stays the same (D4). Finance signed off the rounding rule (D3).
 
@@ -53,31 +60,55 @@
 2. Q: Usage limits? — A: Not now; follow-up ticket SHOP-490.
 
 ## 2. Current state → Change
-**Entry points**
-- `POST /checkout` → `api/routes/checkout.ts:22`
+**Today**
+```mermaid
+sequenceDiagram
+  participant R as routes/checkout.ts
+  participant Q as CheckoutService.quote
+  participant T as tax.ts
+  participant O as repos/orders.ts
+  participant J as jobs/revenue-report.ts
+  R->>Q: quote(cart), body checked by zod
+  Q->>T: tax on subtotalCents
+  Q->>O: insert orders row
+  J->>O: nightly, reads subtotal_cents
+```
 
-**Flow today**
-1. Route validates the body with zod and calls `quote(cart)` (`api/routes/checkout.ts:22`).
+**After this change**
+```mermaid
+flowchart LR
+  R[routes/checkout.ts<br/>+ couponCode]:::changed --> Q[CheckoutService.quote<br/>discount before tax]:::changed
+  Q --> AC[applyCoupon]:::new --> CR[(coupons table)]:::new
+  Q --> T[tax.ts]
+  Q --> O[(orders<br/>+ discount_cents)]:::changed
+  O -.-> J[revenue-report job<br/>subtotal_cents unchanged]
+  classDef new fill:#dcfce7,stroke:#15803d,color:#14532d
+  classDef changed fill:#fef9c3,stroke:#a16207,color:#713f12
+```
+
+- **Will change:** `api/services/checkout.ts:41` applies the discount before tax; `api/repos/orders.ts:30` stores `discount_cents`; new coupons table, repo and domain function.
+- **Blast radius:** `api/jobs/revenue-report.ts:18` reads `subtotal_cents` and assumes it equals the line-item sum (D4).
+- **Tests today:** `quote()` has none (`api/services/checkout.ts:41`), so slice 1 adds them.
+- **Surprises:** tax rounding happens in two places (`api/services/tax.ts:12` and `api/repos/orders.ts:44`). Slice 5 must not add a third.
+
+**Conventions here** (new code must look like this)
+| Convention | Example |
+|---|---|
+| Money is integer cents, `*Cents` in code and `*_cents` in SQL | `api/repos/orders.ts:30` |
+| Request bodies are validated with zod in the route, never in services | `api/routes/checkout.ts:22` |
+| Services are plain functions taking a repo argument; no classes, no globals | `api/services/checkout.ts:41` |
+| One migration per change, numbered, never edited after merge | `db/migrations/0007_orders.sql:1` |
+| Pure rules get table-driven tests next to them in `__tests__/` | `api/services/__tests__/tax.test.ts:1` |
+
+<details><summary>Evidence: entry point, flow and data, step by step</summary>
+
+1. `POST /checkout` validates the body with zod and calls `quote(cart)` (`api/routes/checkout.ts:22`).
 2. `CheckoutService.quote()` sums line items into `subtotalCents` (`api/services/checkout.ts:41`).
 3. Tax is computed on the subtotal (`api/services/tax.ts:12`).
 4. The `orders` row is inserted with `subtotal_cents`, `tax_cents`, `total_cents` (`api/repos/orders.ts:30`).
+5. Data: the `orders` table (`db/migrations/0007_orders.sql:1`). No coupons table exists.
 
-**Data**
-- `orders` table (`db/migrations/0007_orders.sql`). No coupons table exists.
-
-**Will change**
-- `api/services/checkout.ts` — apply the discount before tax.
-- `orders` table — new `discount_cents` column.
-- New `coupons` table, repo and domain function.
-
-**Blast radius**
-- `api/jobs/revenue-report.ts:18` reads `subtotal_cents` and assumes it equals the line-item sum.
-
-**Existing tests / gaps**
-- `quote()` has no tests (`api/services/__tests__/` has none for it).
-
-**Surprises**
-- Tax rounding happens in two places (`tax.ts:12` and `orders.ts:44`).
+</details>
 
 ## 3. Understanding check
 | # | Question | Answer (summary) | Result | Follow-up |
@@ -95,9 +126,31 @@
 | D4 | Keep `subtotal_cents` meaning stable? | change meaning; add `discount_cents` | add `discount_cents`; `subtotal_cents` unchanged | A. Engineer | yes | 3, 5 |
 | D5 | Rollout | ship on; flag default off | flag `checkout.coupons`, default off | A. Engineer | yes | 5, 6 |
 
-D4 keeps the revenue report correct without touching it. Reviewers should check that no slice writes the discounted value into `subtotal_cents`.
+**D4:** keeps the revenue report correct without touching it. Reviewers check: no slice writes the discounted value into `subtotal_cents`.
 
 ## 5. Slices
+
+<!-- TIPS:SLICE-MAP:BEGIN (generated by `tips plan graph --write`; do not edit by hand) -->
+```mermaid
+flowchart LR
+  S1["1 · Characterization tests for quote()<br/><i>done</i>"]:::done
+  S2["2 · coupons table + repo (unused)<br/><i>done</i>"]:::done
+  S3["3 · discount_cents on orders (default 0)<br/><i>in review</i>"]:::review
+  S4["4 · Pure applyCoupon() domain function<br/><i>in progress</i>"]:::progress
+  S5["5 · Wire coupon into quote() behind flag<br/><i>todo</i>"]:::todo
+  S6["6 · Receipt shows discount; enable flag in staging<br/><i>todo</i>"]:::todo
+  S1 --> S5
+  S2 --> S5
+  S3 --> S5
+  S4 --> S5
+  S5 --> S6
+  classDef done fill:#dcfce7,stroke:#15803d,color:#14532d
+  classDef review fill:#fef9c3,stroke:#a16207,color:#713f12
+  classDef progress fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+  classDef blocked fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+  classDef todo fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+<!-- TIPS:SLICE-MAP:END -->
 | # | Title | Why (one sentence) | Est. lines | Depends on | Risk | Status |
 |---|---|---|---|---|---|---|
 | 1 | Characterization tests for `quote()` | Pin today's totals before changing them | 0 | — | low | done |
@@ -109,6 +162,8 @@ D4 keeps the revenue report correct without touching it. Reviewers should check 
 
 ### Slice 1 — Characterization tests for `quote()`
 - **Purpose:** Pin current checkout totals so later slices can prove they changed nothing when the flag is off.
+- **Shape:** none (tests only)
+- **Mirror:** `api/services/__tests__/tax.test.ts` for table-driven tests
 - **Behaviour change:** no
 - **Implements:** —
 - **Files expected:** `api/services/__tests__/checkout.quote.test.ts`
@@ -121,6 +176,8 @@ D4 keeps the revenue report correct without touching it. Reviewers should check 
 
 ### Slice 2 — `coupons` table + repo (unused)
 - **Purpose:** Create storage for coupons without any code reading it yet.
+- **Shape:** `coupons(code text primary key, kind, value, currency, expires_at)` · `findByCode(db, code) → Coupon | null`
+- **Mirror:** `db/migrations/0007_orders.sql` for the migration, `api/repos/orders.ts` for the repo
 - **Behaviour change:** no
 - **Implements:** D1
 - **Files expected:** `db/migrations/0012_coupons.sql`, `api/repos/coupons.ts`, `api/repos/__tests__/coupons.test.ts`
@@ -133,6 +190,8 @@ D4 keeps the revenue report correct without touching it. Reviewers should check 
 
 ### Slice 3 — `discount_cents` on orders (default 0)
 - **Purpose:** Add a column for the discount so `subtotal_cents` keeps its meaning (D4).
+- **Shape:** `orders.discount_cents integer not null default 0`
+- **Mirror:** `db/migrations/0007_orders.sql`, `api/repos/orders.ts:30`
 - **Behaviour change:** no
 - **Implements:** D4
 - **Files expected:** `db/migrations/0013_orders_discount.sql`, `api/repos/orders.ts`
@@ -145,6 +204,8 @@ D4 keeps the revenue report correct without touching it. Reviewers should check 
 
 ### Slice 4 — Pure `applyCoupon()` domain function
 - **Purpose:** Put the discount math and rounding in one pure, fully tested function.
+- **Shape:** `applyCoupon(subtotalCents, coupon, now) → { discountCents } | { error: 'COUPON_INVALID' }`
+- **Mirror:** `api/services/tax.ts` for a pure money rule, `api/services/__tests__/tax.test.ts` for tests
 - **Behaviour change:** no (not called yet)
 - **Implements:** D1, D3
 - **Files expected:** `api/domain/coupons.ts`, `api/domain/__tests__/coupons.test.ts`
@@ -157,6 +218,8 @@ D4 keeps the revenue report correct without touching it. Reviewers should check 
 
 ### Slice 5 — Wire coupon into `quote()` behind flag
 - **Purpose:** Apply a valid coupon at checkout when `checkout.coupons` is on.
+- **Shape:** `quote(cart, { couponCode? }, repos) → { subtotalCents, discountCents, taxCents, totalCents }`
+- **Mirror:** `api/routes/checkout.ts:22` for validation and errors, `api/services/checkout.ts:41` for the service
 - **Behaviour change:** yes, only with the flag on: discount applied before tax and stored in `discount_cents`.
 - **Implements:** D2, D4, D5
 - **Files expected:** `api/routes/checkout.ts`, `api/services/checkout.ts`, `api/repos/orders.ts`, `api/routes/__tests__/checkout.coupons.test.ts`
@@ -169,6 +232,8 @@ D4 keeps the revenue report correct without touching it. Reviewers should check 
 
 ### Slice 6 — Receipt shows discount; enable flag in staging
 - **Purpose:** Show the discount on the receipt (AC4) and turn the feature on in staging.
+- **Shape:** `<Receipt discountCents?>` · `checkout.coupons: true` in staging
+- **Mirror:** `web/src/checkout/Receipt.tsx` itself: add the row the way tax is shown
 - **Behaviour change:** yes, in staging only.
 - **Implements:** D5
 - **Files expected:** `web/src/checkout/Receipt.tsx`, `web/src/checkout/__tests__/Receipt.test.tsx`, `config/flags/staging.json`
