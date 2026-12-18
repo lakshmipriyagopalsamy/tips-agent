@@ -245,6 +245,8 @@ For a typical 3–5 point story, the planning steps take **30–40 minutes**. Th
 
 ## 4. Non-technical builder
 
+New to TIPS? The [builder quick start](BUILDER-QUICKSTART.md) walks through installing it and your first change, step by step.
+
 You're building an app with AI and you don't read code. TIPS still helps you own what you ship: you own **what the app does**, step by step, and an engineer checks the risky parts.
 
 Set it up with `tips init --audience builder`, or set `audience: builder` in `.tips/config.yaml`. Then:

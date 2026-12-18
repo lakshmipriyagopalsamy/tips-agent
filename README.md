@@ -26,7 +26,7 @@ AI makes generating code cheap. It doesn't make *understanding* code cheap, for 
 
 TIPS puts human decisions and small PRs back at the centre without slowing people down. Most of the time goes into the questions that matter.
 
-**New here?** Try the 30-minute demo, `npm run demo -- ../tips-demo-shop` ([walkthrough](docs/PLAYBOOK.md#2-try-it-the-demo-shop)), then read the [Playbook](docs/PLAYBOOK.md): how implementers, reviewers, tech leads and non-technical builders use TIPS day to day, plus a 4-week rollout plan.
+**New here?** Try the 30-minute demo, `npm run demo -- ../tips-demo-shop` ([walkthrough](docs/PLAYBOOK.md#2-try-it-the-demo-shop)), then read the [Playbook](docs/PLAYBOOK.md): how implementers, reviewers, tech leads and non-technical builders use TIPS day to day, plus a 4-week rollout plan. Not technical? Start with the [builder quick start](docs/BUILDER-QUICKSTART.md).
 
 ## How it works
 
