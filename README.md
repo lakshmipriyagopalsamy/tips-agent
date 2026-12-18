@@ -58,8 +58,8 @@ your-repo/
 │
 ├── AGENTS.md                   ← Codex, Copilot coding agent, Cursor, Jules, Amp, Zed…
 ├── .agents/skills/tips/        ← Codex skill
-├── .claude/                    ← Claude Code: skill, /tips-plan, /tips-implement, /tips-walkthrough, mapper subagent
-├── .github/                    ← Copilot: instructions, prompt files, planner + read-only mapper agents, skill
+├── .claude/                    ← Claude Code: skill, /tips-plan, /tips-implement, /tips-walkthrough, planner + implementer agents, mapper subagent
+├── .github/                    ← Copilot: instructions, prompt files, planner, implementer + read-only mapper agents, skill
 ├── .cursor/                    ← Cursor: rule + commands
 ├── .gemini/  GEMINI.md         ← Gemini CLI: /tips:plan, /tips:implement, /tips:walkthrough
 └── .windsurf/                  ← Windsurf: rule + workflows
@@ -97,6 +97,24 @@ Plans are **visual**: each has a small Mermaid diagram of how it will work, **To
 Plans are **short and grounded**. Every section is a picture, a few one-line bullets, and folded `<details>` for the evidence. The plan names how code is already written here (**Conventions here**, each with a `path:line` example), and every slice shows its **Shape** (the new signatures) and a **Mirror** (an existing file the new code should look like). `tips plan check` confirms every cited `path:line` and Mirror file exists, and warns when a section gets too long to read.
 
 `tips implement` builds **one slice per run** and stops three times for your explicit yes: to start (on a new branch), to commit (as you, with a `TIPS-Slice:` trailer), and to push and open a **draft** PR. It never merges, approves, force-pushes or skips hooks. Each slice gets a row in the plan's **Delivery log** (branch, PR, checks, who approved), and `tips plan check` fails if a slice in review has none. `tips next` shows which slice is ready.
+
+### Plan in one tool, build in another
+
+The plan and slice prompts are files in your repo, so the **planner** and the **implementer** can be different AI tools and different models. Plan in Claude Code and build in Copilot, or the other way round.
+
+```bash
+tips build --tools claude,copilot                # set up both tools (the list replaces the old one)
+tips handoff <plan>                              # is the plan ready? how do I start the next slice in each tool?
+tips handoff <plan> --to copilot --model strong  # one tool, your own choice of tier (or a model name)
+```
+
+- **Planner**: maps the code, asks the questions, records your decisions, slices. It defaults to a strong model (`models.planner`). Start it with the plan command, `claude --agent tips-planner`, or Copilot's **tips** agent.
+- **Implementer**: builds one approved slice in a fresh session, with the same three approvals. Start it with the implement command, `claude --agent tips-implementer --model <model>`, or Copilot's **tips-implementer** agent.
+- **Model per slice**: each slice suggests `light`, `standard` or `strong`, by risk. `models` in the config maps those to each tool's model names. It's a suggestion: whoever runs the slice chooses.
+- `tips handoff` **refuses** until the plan passes `tips plan check`, every decision is approved, the slices are approved, and earlier slices the next one needs are done.
+- The plan records **Planned with** and, for each slice, **Built with** (tool and model), so you can compare combinations later. These are self-reported.
+
+TIPS doesn't start the other tool for you: `tips handoff` prints the command or the steps. No pairing has been verified end to end yet ([compatibility matrix](docs/COMPATIBILITY.md#tool-pairs)).
 
 The Claude Code plugin (`/tips:plan`) still works for people who'd rather install it once for every repo: see [Claude Code plugin](#claude-code-plugin).
 
@@ -158,6 +176,8 @@ Rule by rule:
 | Plan cites real code | 2 | `tips plan check` confirms each backticked `path:line` and each slice's Mirror file exists and the line is within the file (`checks.evidence`). It can't confirm the map is *right*: that's what the comprehension check is for |
 | New code fits the code around it | 1 | Conventions table and a Mirror per slice; the walkthrough lists every place the diff differs from them, each needing a reason |
 | Each committed slice names its PR and approver | 2 | `tips plan check` requires a Delivery log row (PR, Approved by) for every slice in review or done |
+| Implementation starts from an approved plan | 2 | `tips handoff` refuses a plan with errors, unapproved decisions, unapproved slices or open dependencies. The implement prompt runs it first, but nothing stops someone pasting a prompt by hand |
+| The Mirror file was read before coding | 1 + 2 | The implementer names each Mirror file and what it copied; `tips plan check` warns when the Delivery log's "Mirror read" is missing or doesn't name them. It's the AI's claim, not proof |
 | Slice branch starts from the right base | 1 + CLI | `tips next` reports the default branch (and whether it was read from `origin/HEAD` or guessed), a clean working tree, and whether the branch already exists; the implement prompt stops and asks when any of these fails |
 | Commit and PR only with the person's yes | 1 | The implement command's three approval gates are instructions to the AI. Your tool's own permission prompts for `git commit` / `git push` are a second layer, depending on its settings |
 | Codebase mapper is read-only | Tool permissions | Claude `Read, Grep, Glob`; Copilot `read, search`. Guidance in other tools |
@@ -169,6 +189,7 @@ Rule by rule:
 - that the engineer **understands every implementation detail**;
 - that the person named in "Decided by" or "Approved by" **actually approved** it (TIPS records approval; it doesn't authenticate it);
 - that a **real reviewer approved the PR** on GitHub or elsewhere;
+- that **Planned with**, **Built with** and **Mirror read** are true: they're reported by the AI or the person;
 - that an AI tool **followed every instruction**, including the approval gates. The gates are guidance (level 1), and no tool has been verified end to end yet ([compatibility matrix](docs/COMPATIBILITY.md)).
 
 For stronger assurance, pair TIPS with your existing controls: required reviewers or CODEOWNERS on `.tips/plans/`, branch protection, and your test suite. Linking decision approval to a GitHub review is on the roadmap.
@@ -191,6 +212,7 @@ Each PR names its slice in its description: `TIPS-Slice: SHOP-482-coupon-codes#5
 - `checks`: `error | warn | off` for `size`, `scope`, `plan`, `slice_reference`, `understanding` (a plan whose understanding questions were all skipped) and `evidence` (cited `path:line` and Mirror files must exist).
 - `budget.max_excluded_lines`: cap on lines in files that aren't counted (0 = no cap).
 - `pr.branch_format` (default `tips/{slug}/{nn}-{name}`) and `pr.ai_disclosure` (`body`, `trailer` or `none`): how the implement command names branches and discloses AI help in PRs.
+- `models`: the planner's tier, and each tool's model names for `light`, `standard` and `strong`. Only Claude Code has defaults (`haiku`, `sonnet`, `opus`). Run `tips build` after changing the planner's.
 - `tools`: which AI tools to generate files for (`tips build` after changing).
 - `packs`: packs to always load. `pack_sources`: shared pack repos.
 

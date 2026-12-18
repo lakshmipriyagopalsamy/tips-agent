@@ -64,8 +64,8 @@ try {
     assert.match(t(['plan', 'check']).out, /no slice map — run `tips plan graph --write`/);
     t(['plan', 'graph', '--write']);
     plan((s) => s.replace(/(\| 4 \| Pure `applyCoupon\(\)`[^\n]*\| )in progress( \|)/, '$1in review$2')
-      .replace('## 6. Delivery log\n| Slice | Branch | PR | Checks | Approved by | Date |\n|---|---|---|---|---|---|\n',
-        '## 6. Delivery log\n| Slice | Branch | PR | Checks | Approved by | Date |\n|---|---|---|---|---|---|\n| 4 | `b` | pending | tests ✅ | A. Engineer | 2026-12-18 |\n'));
+      .replace('## 6. Delivery log\n| Slice | Branch | PR | Checks | Approved by | Date | Built with | Mirror read |\n|---|---|---|---|---|---|---|---|\n',
+        '## 6. Delivery log\n| Slice | Branch | PR | Checks | Approved by | Date | Built with | Mirror read |\n|---|---|---|---|---|---|---|---|\n| 4 | `b` | pending | tests ✅ | A. Engineer | 2026-12-18 | unknown | `api/services/tax.ts`, `api/services/__tests__/tax.test.ts`: structure and cases |\n'));
     const r = t(['plan', 'check']);
     assert.match(r.out, /slice map is out of date/);
     t(['plan', 'graph', '--write']);

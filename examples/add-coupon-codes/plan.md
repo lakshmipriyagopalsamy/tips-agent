@@ -9,6 +9,7 @@
 | Status | sliced |
 | Packs loaded | core/design-basics, core/small-prs, languages/typescript-node, domains/payments, practices/feature-flags |
 | Last updated | 2026-12-16 |
+| Planned with | unknown (example plan) |
 
 ## Summary
 **What changes:** Customers can enter a coupon code at checkout and get a percentage or fixed amount off. Invalid codes are rejected with a clear error. The feature ships dark behind `checkout.coupons` and is switched on in staging in the last slice.
@@ -164,6 +165,7 @@ flowchart LR
 - **Purpose:** Pin current checkout totals so later slices can prove they changed nothing when the flag is off.
 - **Shape:** none (tests only)
 - **Mirror:** `api/services/__tests__/tax.test.ts` for table-driven tests
+- **Model:** light — tests only, clear Mirror
 - **Behaviour change:** no
 - **Implements:** —
 - **Files expected:** `api/services/__tests__/checkout.quote.test.ts`
@@ -178,6 +180,7 @@ flowchart LR
 - **Purpose:** Create storage for coupons without any code reading it yet.
 - **Shape:** `coupons(code text primary key, kind, value, currency, expires_at)` · `findByCode(db, code) → Coupon | null`
 - **Mirror:** `db/migrations/0007_orders.sql` for the migration, `api/repos/orders.ts` for the repo
+- **Model:** standard — new migration and repo, nothing reads them yet
 - **Behaviour change:** no
 - **Implements:** D1
 - **Files expected:** `db/migrations/0012_coupons.sql`, `api/repos/coupons.ts`, `api/repos/__tests__/coupons.test.ts`
@@ -192,6 +195,7 @@ flowchart LR
 - **Purpose:** Add a column for the discount so `subtotal_cents` keeps its meaning (D4).
 - **Shape:** `orders.discount_cents integer not null default 0`
 - **Mirror:** `db/migrations/0007_orders.sql`, `api/repos/orders.ts:30`
+- **Model:** standard — changes a stored table, default 0
 - **Behaviour change:** no
 - **Implements:** D4
 - **Files expected:** `db/migrations/0013_orders_discount.sql`, `api/repos/orders.ts`
@@ -206,6 +210,7 @@ flowchart LR
 - **Purpose:** Put the discount math and rounding in one pure, fully tested function.
 - **Shape:** `applyCoupon(subtotalCents, coupon, now) → { discountCents } | { error: 'COUPON_INVALID' }`
 - **Mirror:** `api/services/tax.ts` for a pure money rule, `api/services/__tests__/tax.test.ts` for tests
+- **Model:** strong — money and rounding rules
 - **Behaviour change:** no (not called yet)
 - **Implements:** D1, D3
 - **Files expected:** `api/domain/coupons.ts`, `api/domain/__tests__/coupons.test.ts`
@@ -220,6 +225,7 @@ flowchart LR
 - **Purpose:** Apply a valid coupon at checkout when `checkout.coupons` is on.
 - **Shape:** `quote(cart, { couponCode? }, repos) → { subtotalCents, discountCents, taxCents, totalCents }`
 - **Mirror:** `api/routes/checkout.ts:22` for validation and errors, `api/services/checkout.ts:41` for the service
+- **Model:** strong — changes what customers pay
 - **Behaviour change:** yes, only with the flag on: discount applied before tax and stored in `discount_cents`.
 - **Implements:** D2, D4, D5
 - **Files expected:** `api/routes/checkout.ts`, `api/services/checkout.ts`, `api/repos/orders.ts`, `api/routes/__tests__/checkout.coupons.test.ts`
@@ -234,6 +240,7 @@ flowchart LR
 - **Purpose:** Show the discount on the receipt (AC4) and turn the feature on in staging.
 - **Shape:** `<Receipt discountCents?>` · `checkout.coupons: true` in staging
 - **Mirror:** `web/src/checkout/Receipt.tsx` itself: add the row the way tax is shown
+- **Model:** standard — UI behind a flag
 - **Behaviour change:** yes, in staging only.
 - **Implements:** D5
 - **Files expected:** `web/src/checkout/Receipt.tsx`, `web/src/checkout/__tests__/Receipt.test.tsx`, `config/flags/staging.json`
@@ -245,8 +252,8 @@ flowchart LR
 - **Prompt:** [slice-06-receipt-and-flag.md](slice-06-receipt-and-flag.md)
 
 ## 6. Delivery log
-| Slice | Branch | PR | Checks | Approved by | Date |
-|---|---|---|---|---|---|
-| 1 | `tips/SHOP-482-coupon-codes/01-characterization-tests` | https://github.com/example/shop/pull/101 | tests ✅, tips check ✅ | A. Engineer | 2026-12-16 |
-| 2 | `tips/SHOP-482-coupon-codes/02-coupons-table` | https://github.com/example/shop/pull/102 | tests ✅, tips check ✅ | A. Engineer | 2026-12-16 |
-| 3 | `tips/SHOP-482-coupon-codes/03-orders-discount-column` | https://github.com/example/shop/pull/104 | tests ✅, tips check ✅ (scope warning: migration file) | A. Engineer | 2026-12-17 |
+| Slice | Branch | PR | Checks | Approved by | Date | Built with | Mirror read |
+|---|---|---|---|---|---|---|---|
+| 1 | `tips/SHOP-482-coupon-codes/01-characterization-tests` | https://github.com/example/shop/pull/101 | tests ✅, tips check ✅ | A. Engineer | 2026-12-16 | unknown | `api/services/__tests__/tax.test.ts`: table-driven cases |
+| 2 | `tips/SHOP-482-coupon-codes/02-coupons-table` | https://github.com/example/shop/pull/102 | tests ✅, tips check ✅ | A. Engineer | 2026-12-16 | unknown | `db/migrations/0007_orders.sql`: up/down layout; `api/repos/orders.ts`: query helpers |
+| 3 | `tips/SHOP-482-coupon-codes/03-orders-discount-column` | https://github.com/example/shop/pull/104 | tests ✅, tips check ✅ (scope warning: migration file) | A. Engineer | 2026-12-17 | unknown | `db/migrations/0007_orders.sql`: column style; `api/repos/orders.ts`: row mapping |

@@ -102,7 +102,7 @@ try {
     let r = t(['plan', 'check']);
     assert.equal(r.code, 1);
     assert.match(r.out, /Slice 3: status is "in review" but there is no Delivery log row/);
-    plan((s) => s.replace('| tests ✅, tips check ✅ | A. Engineer | 2026-12-16 |\n| 2', '| tests ✅, tips check ✅ |  | 2026-12-16 |\n| 2'));
+    plan((s) => s.replace('| tests ✅, tips check ✅ | A. Engineer | 2026-12-16 |', '| tests ✅, tips check ✅ |  | 2026-12-16 |'));
     r = t(['plan', 'check']);
     assert.match(r.out, /Slice 1: Delivery log has no "Approved by"/);
   });

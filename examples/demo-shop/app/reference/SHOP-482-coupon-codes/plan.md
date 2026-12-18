@@ -8,6 +8,7 @@
 | Status | sliced |
 | Packs loaded | core/design-basics, core/small-prs, team/shop-team, domains/payments, practices/feature-flags, practices/tdd |
 | Last updated | 2026-12-16 |
+| Planned with | unknown (example plan) |
 
 ## Summary
 **What changes:** Customers can type `WELCOME10` or `SAVE5` at checkout and pay less. Unknown or expired codes are rejected with an error and no order is created. Ships behind the `checkout.coupons` flag, off by default.
@@ -180,6 +181,7 @@ flowchart LR
 - **Purpose:** Pin current totals and responses so later slices can prove nothing changed with the flag off.
 - **Shape:** none (tests only)
 - **Mirror:** `test/tax.test.js` for test style
+- **Model:** light — tests only, clear Mirror
 - **Behaviour change:** no
 - **Implements:** none
 - **Files expected:** `test/checkout.test.js`
@@ -194,6 +196,7 @@ flowchart LR
 - **Purpose:** Discount math, rounding and expiry in one pure function, not called yet.
 - **Shape:** `findCoupon(code, now) → coupon | null` · `applyCoupon(subtotalCents, coupon) → { discountCents }`
 - **Mirror:** `src/tax.js` for a small pure module, `test/tax.test.js` for tests
+- **Model:** strong — money and rounding rules
 - **Behaviour change:** no
 - **Implements:** D1, D3
 - **Files expected:** `src/coupons.js`, `test/coupons.test.js`
@@ -208,6 +211,7 @@ flowchart LR
 - **Purpose:** Orders can store a discount while `subtotal_cents` keeps its meaning (D4).
 - **Shape:** `createOrder({ cartId, subtotalCents, discountCents = 0, taxCents, totalCents }) → order`
 - **Mirror:** `src/orders.js:4` itself: add the field the same way
+- **Model:** standard — one stored field, always 0
 - **Behaviour change:** no (always 0 until slice 4)
 - **Implements:** D4
 - **Files expected:** `src/orders.js`, `test/orders.test.js`
@@ -222,6 +226,7 @@ flowchart LR
 - **Purpose:** With `checkout.coupons` on, apply a valid coupon before tax and store the discount.
 - **Shape:** `isOn(name) → boolean` · `quote(cart, { discountCents = 0 }) → { subtotalCents, discountCents, taxCents, totalCents }`
 - **Mirror:** `src/server.js:9` for the error response, `src/tax.js` for the flags module
+- **Model:** strong — changes what customers pay
 - **Behaviour change:** yes, only with the flag on.
 - **Implements:** D2, D4, D5
 - **Files expected:** `src/flags.js`, `src/checkout.js`, `src/server.js`, `test/checkout.coupons.test.js`
@@ -233,5 +238,5 @@ flowchart LR
 - **Prompt:** [slice-04-checkout-coupon-flag.md](slice-04-checkout-coupon-flag.md)
 
 ## 6. Delivery log
-| Slice | Branch | PR | Checks | Approved by | Date |
-|---|---|---|---|---|---|
+| Slice | Branch | PR | Checks | Approved by | Date | Built with | Mirror read |
+|---|---|---|---|---|---|---|---|

@@ -224,7 +224,9 @@ The plan and one prompt per slice are saved in `.tips/plans/<ticket>/`. Run `tip
 2. **Commit.** After building and testing, it runs `tips check`, walks you through the diff, and asks you 2–3 questions about it. Then it shows the files and commit message and asks to commit, as you, with a `TIPS-Slice:` trailer.
 3. **Push and PR.** It shows the PR description and asks to push and open a **draft** PR.
 
-It never merges or approves. You mark the PR ready, get it reviewed and merge it. The plan's **Delivery log** records the branch, PR, check results and your name for each slice. When the PR is merged, run the command again for the next slice.
+It never merges or approves. You mark the PR ready, get it reviewed and merge it. The plan's **Delivery log** records the branch, PR, check results and your name for each slice, plus the tool and model that built it and the Mirror files it read. When the PR is merged, run the command again for the next slice.
+
+**In a different tool or model**: run `tips handoff <plan>`. It checks the plan is ready, then shows how to start the next slice in each tool you've set up, with the suggested model. Choose a stronger model when you're unsure: redoing a slice costs more than the difference. If the implementer has to ask for something the prompt left out, it lists it under **Prompt gaps** in the PR draft; fix the later prompts before you build them.
 
 **By hand**: create a branch, open a fresh AI session, paste `slice-01-*.md`, and let it implement. Then run the walkthrough (Step 8) and add the Delivery log row yourself.
 

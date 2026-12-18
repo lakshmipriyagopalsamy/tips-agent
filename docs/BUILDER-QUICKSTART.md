@@ -115,7 +115,7 @@ Some steps are marked **Engineer review: yes**: anything involving **money, pers
 
 ## Using a different AI tool
 
-Change `--tools claude` in the install message to your tool, then use these commands:
+Change `--tools claude` in the install message to your tool, then use these commands. You can also plan in one tool and build in another: install both (`--tools claude,copilot`), then ask your AI to *"run tips handoff and show me how to start the next step"*.
 
 | Tool | `--tools` | Plan | Build the next step |
 |---|---|---|---|

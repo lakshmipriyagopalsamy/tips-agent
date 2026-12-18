@@ -145,6 +145,10 @@ Every slice MUST:
 - List **Files expected** and **Must not touch** as `paths/or/globs/**` in backticks. `tips check` compares them with the PR's changed files, so be specific.
 - Show its **Shape**: the new or changed signatures, types or data shapes, on one line with no bodies (`evaluateCoupon(code, subtotalCents, now) → { discountCents } | { error }`), or `none`. This lets the reviewer picture the code before it exists.
 - Name a **Mirror**: an existing file (and its test file) the new code should look like. Pick the closest thing that already exists: a sibling module, a similar endpoint, a similar test. `tips plan check` confirms it exists.
+- Suggest a **Model** tier, judged by risk and not by size, with a few words of reason. It is only a suggestion: whoever runs the slice chooses.
+  - `light`: mechanical, fully described by the prompt, and tests would catch a mistake (characterization tests, a field copied through).
+  - `standard`: ordinary feature work with a clear Mirror.
+  - `strong`: money, security, personal data, migrations, concurrency, or no good Mirror. Never suggest `light` for a high-risk slice or one marked `Engineer review: yes`.
 
 Present a table: `# | Title | Why (one sentence) | Est. lines | Depends on | Risk`. Then, for the plan file, write each slice using the slice section of the template. Keep each field to one line: the full test list, context and conventions go in the slice prompt, not the plan.
 
@@ -226,6 +230,8 @@ Finish with a short chat summary:
 - If the `tips` CLI is available, run `tips plan check <slug>` and fix every error before handing off. The plan must pass it at status `sliced`.
 - The Summary (it already lists the decisions and slices).
 - "Start with slice 1: `<title>`."
+- Fill in **Planned with** in the plan header (this tool and model, or `unknown`; never a guess).
+- If the CLI is available, run `tips handoff <slug>` and show what it prints. The implementer can be a **different AI tool or model**: it works from the plan files alone. The command refuses until the plan is ready; leave any missing approval to the person.
 - Tell them how to build it: run the TIPS implement command (`/tips-implement` or the equivalent in their tool; instructions in [prompts/implement.md](prompts/implement.md)). It builds one slice at a time and asks for their approval to start, to commit, and to push and open the PR. Or paste each slice prompt into a coding tool themselves.
 - Remind them: after each slice, run the TIPS walkthrough (`/tips-walkthrough` or the equivalent in their tool; instructions in [prompts/walkthrough.md](prompts/walkthrough.md)) to check the diff against the plan before opening the PR.
 

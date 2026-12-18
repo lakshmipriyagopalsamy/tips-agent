@@ -1,6 +1,6 @@
 {
   "name": "tips-agent",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "TIPS — Ticket → Implementation → PR, in Slices. A tool-neutral agent workflow that maps current code, forces human design decisions, slices work into small PRs and writes one prompt per PR. Works with Claude Code, GitHub Copilot, Codex, Cursor, Gemini CLI, Windsurf and any chat AI.",
   "type": "module",
   "bin": {
@@ -22,7 +22,7 @@
   },
   "scripts": {
     "build:plugin": "node scripts/build-plugin.mjs",
-    "test": "node scripts/build-plugin.mjs --check && node test/smoke.mjs && node test/regression.mjs && node test/checks.mjs && node test/hardening.mjs && node test/audience.mjs && node test/implement.mjs && node test/review.mjs && node test/diagrams.mjs && node test/grounding.mjs && node test/demo.mjs",
+    "test": "node scripts/build-plugin.mjs --check && node test/smoke.mjs && node test/regression.mjs && node test/checks.mjs && node test/hardening.mjs && node test/audience.mjs && node test/implement.mjs && node test/review.mjs && node test/diagrams.mjs && node test/grounding.mjs && node test/handoff.mjs && node test/demo.mjs",
     "demo": "node scripts/create-demo.mjs",
     "pack:source": "git archive --format=zip --prefix=tips-agent-$npm_package_version/ -o tips-agent-$npm_package_version.zip HEAD"
   },

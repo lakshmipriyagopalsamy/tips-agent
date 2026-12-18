@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.0: plan in one tool, build in another
+
+The planner and the implementer are now separate agents. Use a different AI tool or model for each.
+
+### Added
+- **Planner and implementer agents.** Instructions in `core/agents/planner.md` and `implementer.md`. Claude Code gets `tips-planner` and `tips-implementer` (start with `claude --agent <name>`); Copilot keeps **tips** as the planner and gains **tips-implementer**. Other tools use the plan and implement commands. The implementer always runs as its own session, never a subagent, because subagents can't ask for the three approvals.
+- **`tips handoff [<slug>] [--to tool] [--slice n] [--model tier|name] [--json]`.** Refuses until the plan has no errors, every decision and the slices are approved, and earlier slices are done. Then shows how to start the next slice in each tool.
+- **Model per slice.** `- **Model:** light | standard | strong — <why>`, suggested by risk. `tips plan check` warns when it's missing, or `light` on a high-risk or engineer-review slice. New config `models` sets the planner's tier and maps tiers to each tool's model names.
+- **Who did what.** `Planned with` in the plan header, `Built with` in the Delivery log (tool and model, self-reported).
+- **Mirror read.** "Read the Mirror first" was only an instruction, which a model can skip unnoticed. The implementer now has to name each Mirror file and what it copied, in chat and in the Delivery log, and `tips plan check` warns when it's missing.
+- **Prompt gaps.** The PR draft lists anything the implementer had to look up or ask because the slice prompt left it out.
+- `docs/verification/HANDOFF-TEMPLATE.md`, for checking a pair of tools.
+
+### Changed
+- Plans from 0.8 get new warnings (no errors) for `Planned with` and `Model`. Already merged slices in older plans aren't asked for the new Delivery log columns.
+- `tips next --json` includes the suggested model.
+
+### Fixed
+- Config: quoted values inside `{ ... }` kept their quotes.
+
 ## 0.8.0: short plans, grounded in the code
 
 Plans should be quick to read, tied to the real code, and lead to code that looks like it was always there.

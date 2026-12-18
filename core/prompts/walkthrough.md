@@ -10,6 +10,7 @@ Arguments (optional): {{ARGS}}
    - **Scope**: files changed that the slice did not expect, and expected files left untouched.
    - **Budget**: changed lines and files vs. the budget. If over, propose where to split.
    - **Decisions**: for each decision the slice implements, does the code follow it? Cite `path:line`. Flag any new decision the code made silently (new error handling style, new dependency, new data structure, swallowed exceptions, unbounded loops).
+   - **Mirror read**: which Mirror files were read before the code was written, and what was copied from each. Say `not read` if you don't know.
    - **Fit**: compare the diff with the slice's **Mirror** file and the plan's **Conventions here**. List each place it differs (structure, naming, error handling, test style, a new helper where one already existed) with `path:line`. Each difference needs a reason, or a fix before commit.
    - **Shape**: do the new signatures match the slice's **Shape** line? A changed signature is a silent decision.
    - **Tests**: do the tests cover the slice's acceptance check?

@@ -48,6 +48,16 @@ packs: []
 # AI tools to generate setup files for (used by `tips build`).
 tools: [agents-md]
 
+# Models. The planner maps code and frames decisions, so it defaults to a strong model. Each slice in a plan
+# suggests a tier (light | standard | strong) by risk; whoever runs the slice can always choose another.
+# Map tiers to your tools' own model names. Unmapped tools: TIPS names the tier and you pick the model.
+# Run `tips build` after changing the planner's tier or model.
+models:
+  planner: strong
+  claude: { light: haiku, standard: sonnet, strong: opus }
+  # copilot: { light: "<name>", standard: "<name>", strong: "<name>" }   # names as shown in the model picker
+  # codex: { light: "<name>", standard: "<name>", strong: "<name>" }
+
 # Shared pack repositories synced into .tips/packs/org/ by `tips sync`.
 pack_sources: []
 

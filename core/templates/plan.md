@@ -5,6 +5,7 @@
 | Implementer | <name> |
 | Status | clarifying · mapped · understood · decided · sliced · in progress · done |
 | Packs loaded | <list> |
+| Planned with | <tool, model; or unknown> |
 | Last updated | <date> |
 
 ## Summary
@@ -119,6 +120,7 @@ flowchart LR
 - **Purpose:** <one sentence>
 - **Shape:** `newFunction(arg, other) → result`   (new or changed signatures only, no bodies; or `none`)
 - **Mirror:** `path/to/similar.ts` for structure, `path/to/similar.test.ts` for tests   (existing code the new code should look like)
+- **Model:** <light, standard or strong> — <why: risk, not size>   (a suggestion; whoever runs the slice decides)
 - **Behaviour change:** yes/no — <what callers/users notice>
 - **Implements:** D1, D3   (or `none` for refactors / tests)
 - **Files expected:** `path/to/file.ts`, `path/glob/**`   (paths in backticks — `tips check` compares them with the PR)
@@ -134,5 +136,5 @@ flowchart LR
 ## 6. Delivery log
 <!-- Written by the TIPS implement command at each slice's commit gate. One row per slice that has been committed.
      `tips plan check` requires PR and Approved by for every slice that is "in review" or "done". -->
-| Slice | Branch | PR | Checks | Approved by | Date |
-|---|---|---|---|---|---|
+| Slice | Branch | PR | Checks | Approved by | Date | Built with | Mirror read |
+|---|---|---|---|---|---|---|---|

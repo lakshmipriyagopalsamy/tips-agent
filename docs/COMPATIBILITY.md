@@ -9,7 +9,7 @@ TIPS generates setup files for each AI tool. Generating the right file isn't the
 - ❌ **Not supported** by the tool.
 - — not applicable.
 
-## Matrix (TIPS 0.8.0)
+## Matrix (TIPS 0.9.0)
 
 | Capability | Claude Code | GitHub Copilot (VS Code) | Codex | Cursor | Gemini CLI | Windsurf | Chat AI (bundle) |
 |---|---|---|---|---|---|---|---|
@@ -19,6 +19,8 @@ TIPS generates setup files for each AI tool. Generating the right file isn't the
 | Walkthrough invocable | 📄 `/tips-walkthrough` | 📄 `/tips-walkthrough` | 📄 via AGENTS.md / skill | 📄 `/tips-walkthrough` | 📄 `/tips:walkthrough` | 📄 workflow | paste diff |
 | Implement invocable | 📄 `/tips-implement` | 📄 `/tips-implement` prompt file | 📄 via AGENTS.md / skill | 📄 `/tips-implement` | 📄 `/tips:implement` | 📄 `/tips-implement` workflow | — |
 | Implement reads the slice prompt and stops at all 3 gates | not yet | not yet | not yet | not yet | not yet | not yet | — |
+| Planner / implementer agents | 🧪 `claude --agent tips-planner`, `tips-implementer` | 🧪 **tips**, **tips-implementer** agents | ❌ use the commands (its custom agents are subagents, which can't hold the approval gates) | ❌ use the commands | ❌ use the commands | ❌ use the commands | — |
+| Model set by TIPS | 🧪 planner in the agent file; implementer by `--model` from `tips handoff` | 🧪 planner, once mapped in config; implementer picked by hand | 📄 `--model`, once mapped | by hand | 📄 `--model`, once mapped | by hand | by hand |
 | Git commit/push also needs the tool's own approval | 📄 no `allowed-tools`; depends on the user's permission mode | 📄 agent mode asks before terminal commands; depends on auto-approve settings | 📄 depends on approval mode | 📄 depends on run settings | 📄 depends on settings | 📄 depends on settings | — |
 | Mapper is read-only by permission | 🧪 `Read, Grep, Glob` | 🧪 `read, search` | ❌ guidance only | ❌ guidance only | ❌ guidance only | ❌ guidance only | — |
 | Planner can't run shell commands | ❌ guidance only | 🧪 no shell in `tools` | ❌ | ❌ | ❌ | ❌ | — |
@@ -29,9 +31,21 @@ Nothing is ✅ yet: no tool has been verified end to end. Passing `npm test` sho
 
 **Verification order:** Claude Code, Codex, GitHub Copilot, Cursor, Gemini CLI, Windsurf. **No new tools will be added until these six are verified.**
 
+### Tool pairs
+
+Planning in one tool and building in another. The files are the same for every pair, so this tracks what has been tried by hand.
+
+| Planned in | Built in | Result |
+|---|---|---|
+| Claude Code | GitHub Copilot | not yet |
+| GitHub Copilot | Claude Code | not yet |
+| Claude Code | Codex | not yet |
+
+To try one, copy [verification/HANDOFF-TEMPLATE.md](verification/HANDOFF-TEMPLATE.md).
+
 ### Tool-independent checks (the `tips` CLI)
 
-These run the same whatever AI tool is used, and `npm test` covers them on Node 18, 20 and 22 (🧪): `tips validate`, `tips plan check` (including the Delivery log), `tips check` (size and scope), `tips next` (including the branch preflight), and the CI workflow from `tips ci github`. They check plans and git, not what an AI tool did.
+These run the same whatever AI tool is used, and `npm test` covers them on Node 18, 20 and 22 (🧪): `tips validate`, `tips plan check` (including the Delivery log), `tips check` (size and scope), `tips next` (including the branch preflight), `tips handoff` (readiness and launch steps), and the CI workflow from `tips ci github`. They check plans and git, not what an AI tool did.
 
 ## Sources for file locations
 
