@@ -115,6 +115,12 @@ try {
     for (const cmd of ['/tips-implement', '/tips:implement', '/tips-plan', '/tips:plan']) assert.ok(doc.includes(cmd), `matrix is missing ${cmd}`);
   });
 
+  test('citation files carry the current package version', () => {
+    const cff = fs.readFileSync(path.join(PKG, 'CITATION.cff'), 'utf8');
+    assert.equal(cff.match(/^version: (\S+)$/m)?.[1], VERSION, 'CITATION.cff version');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(PKG, '.zenodo.json'), 'utf8')).version, VERSION, '.zenodo.json version');
+  });
+
   console.log(`\nall ${n} review checks passed`);
 } finally {
   for (const d of cleanup) fs.rmSync(d, { recursive: true, force: true });

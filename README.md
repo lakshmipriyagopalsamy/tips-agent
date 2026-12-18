@@ -260,6 +260,10 @@ test/            smoke and regression tests (npm test)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Packs are the easiest place to start.
 
+## Cite
+
+Citation details are in [CITATION.cff](CITATION.cff). On GitHub, use **Cite this repository**.
+
 ## License
 
 [MIT](LICENSE)

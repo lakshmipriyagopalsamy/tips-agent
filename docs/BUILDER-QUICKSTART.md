@@ -11,7 +11,7 @@ This guide uses **Claude Code** in the Claude desktop app. TIPS also works in Cu
 ## What you need
 
 - A Mac or Windows computer.
-- A **GitHub account**. TIPS is private for now, so ask Priya to invite you, then accept the invitation email.
+- A **GitHub account**, if you want your steps saved online as pull requests. TIPS itself is public, so you don't need an invitation.
 - The **Claude desktop app** with a plan that includes Claude Code.
 - About **20 minutes** for the setup. You only do it once.
 
@@ -23,7 +23,7 @@ This guide uses **Claude Code** in the Claude desktop app. TIPS also works in Cu
 TIPS runs on Node.js. Go to **nodejs.org**, download the **LTS** version, and run the installer with the default options.
 
 ### 2. Download TIPS
-1. Open **github.com/lakshmipriyagopalsamy/tips-agent** while signed in to GitHub.
+1. Open **github.com/lakshmipriyagopalsamy/tips-agent**.
 2. Click the green **Code** button, then **Download ZIP**.
 3. Unzip it and move the `tips-agent-main` folder into your **Documents** folder.
 
