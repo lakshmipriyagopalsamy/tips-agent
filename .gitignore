@@ -3,3 +3,5 @@ node_modules/
 .idea/
 *.log
 .tips/.tmp/
+__MACOSX/
+*.zip

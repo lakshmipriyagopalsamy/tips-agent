@@ -17,11 +17,18 @@ The person is accountable for this change. You do the typing; they make the call
 
 ## 1. Pick the slice
 
-1. If the `tips` CLI is available, run `tips next [<slug>] --json` (or `npx tips-agent next ...`). It returns the next ready slice, its prompt file, a branch name, and any slice still in review. Otherwise read `.tips/plans/<slug>/plan.md`: the next slice is the first `todo` whose dependencies are all `done`.
-2. Slices marked `in review`: ask the person whether their PRs have merged (or check with `gh pr view <url> --json state` if available). Merged ones become `done` in the plan as part of this slice's first commit.
-3. If the next slice depends on one that is still in review, say so. The person chooses: wait, or build on top of that branch (a stacked PR).
-4. Check the working tree is clean (`git status`). If it isn't, stop and ask: you must not mix their unfinished work into this slice.
+1. If the repository has a remote, run `git fetch origin` first, so branch information is current.
+2. If the `tips` CLI is available, run `tips next [<slug>] --json` (or `npx tips-agent next ...`). It returns the next ready slice, its prompt file, a branch name, any slice still in review, and a `preflight` check (step 6). Otherwise read `.tips/plans/<slug>/plan.md`: the next slice is the first `todo` whose dependencies are all `done`.
+3. Slices marked `in review`: ask the person whether their PRs have merged (or check with `gh pr view <url> --json state` if available). Merged ones become `done` in the plan as part of this slice's first commit.
+4. If the next slice depends on one that is still in review, say so. The person chooses: wait, or build on top of that branch (a stacked PR).
 5. If the CLI is available, run `tips plan check <slug>`. Don't start on a plan with errors.
+6. **Check the branch, and never guess.** Use `preflight` from `tips next --json`, or check by hand:
+   - **Default branch:** `git symbolic-ref --short refs/remotes/origin/HEAD` (for example `origin/main`). If that isn't set, or there's no remote, the default branch is only a guess (`baseSource: guessed`): ask which branch to start from. If both `main` and `master` exist, ask.
+   - **The default branch exists:** `git rev-parse --verify <base>`.
+   - **The new branch doesn't exist yet**, locally (`git rev-parse --verify refs/heads/<branch>`) or on the remote (`git ls-remote --heads origin <branch>`). If it exists, ask: it may hold someone's work. When resuming a slice in progress, the branch should exist: check it out and confirm with them.
+   - **The working tree is clean** (`git status --porcelain` prints nothing). If not, stop and ask: you must not mix their unfinished work into this slice.
+
+   If any of these is unclear or fails, stop and ask. Don't pick a branch yourself.
 
 ## 2. Gate: start
 
@@ -34,13 +41,14 @@ Changes:        <Files expected>          Must not touch: <Must not touch>
 Budget:         <max_changed_lines> lines, <max_files> files
 Decisions:      <D-numbers, one line each>
 Branch:         <branch from `tips next`, or pr.branch_format>
+Starts from:    <the confirmed default branch, e.g. origin/main, or the dependency's branch if stacked>
 ```
 
 For a `builder`, use plain words, and add the slice's **Try it** and **Engineer review** lines.
 
 > Start slice <n> on branch `<branch>`?
 
-On yes: update the base (`git fetch`), then create the branch from the default branch (or from the dependency's branch, if they chose to stack). Mark the slice `in progress` in the plan.
+On yes: create the branch from the confirmed base, `git switch -c <branch> <base>` (or from the dependency's branch, if they chose to stack), and check you're on it. Mark the slice `in progress` in the plan.
 
 ## 3. Implement
 

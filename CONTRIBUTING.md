@@ -24,6 +24,10 @@ Thanks for helping. Ways to contribute, easiest first:
 
 Run `npm test` before opening a PR. GitHub Actions runs the same suite on Node 18, 20 and 22 for every push and pull request (`.github/workflows/test.yml`).
 
+## Sharing a source copy
+
+Don't zip the folder by hand: that picks up `.git/`, `.idea/` and macOS `__MACOSX/` metadata. Either point people at GitHub's **Code → Download ZIP** (built from the committed files only), or run `npm run pack:source`, which writes `tips-agent-<version>.zip` from the last commit with `git archive`. For npm, `npm pack` uses the `files` list in `package.json`.
+
 ## Pull requests
 
 Practise what we preach: one purpose per PR, ideally under 200 changed lines, with a description that says how to review it.

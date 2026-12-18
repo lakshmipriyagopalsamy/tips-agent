@@ -1,6 +1,6 @@
 {
   "name": "tips",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Ticket → Implementation → PR, in Slices. Understand, decide, slice — then build. Turns a ticket into a mapped, design-decided plan of small reviewable PRs with one implementation prompt per PR.",
   "author": {
     "name": "lakshmipriyagopalsamy"

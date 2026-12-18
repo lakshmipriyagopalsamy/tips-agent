@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.1: review fixes before release
+
+From an external review of 0.6.0.
+
+### Fixed
+- **Excluded files skipped the "Files expected" check.** Files excluded from the size budget (tests, lockfiles, generated code) are now still compared with the slice's `Files expected`, and labelled "not counted toward size, still in scope". New `scope.check_excluded` (default `true`) and `scope.exempt` (globs never scope-checked, listed separately). `.tips/**` is always exempt, because each slice PR carries its plan update.
+- **Branch selection was left to the agent.** `tips next` now runs a **branch preflight**: the default branch and whether it came from `origin/HEAD` or was guessed, a clean working tree, and whether the slice branch already exists locally or on `origin` (or, when resuming, that it does exist). The implement prompt fetches first, uses the preflight, and stops and asks whenever a check fails or the base is only a guess.
+- **Compatibility matrix said 0.4.1.** Relabelled, reviewed against the current adapters, and a test now fails if the label and `package.json` disagree.
+
+### Added
+- Compatibility: rows for "implement reads the slice prompt and stops at all 3 gates" and "git commit/push also needs the tool's own approval"; a section on the tool-independent CLI checks; the verification order (Claude Code, Codex, Copilot, Cursor, Gemini CLI, Windsurf) and a commitment to add no new tools until these are verified; a 9-step procedure and a per-tool record template (`docs/verification/TEMPLATE.md`).
+- `npm run pack:source`: a clean source ZIP from the last commit (`git archive`), without `.git/`, `.idea/` or `__MACOSX/`. CONTRIBUTING explains how to share a source copy.
+
+### Changed
+- README "What TIPS does not verify" now lists five things explicitly, including that a real reviewer approved the PR and that an AI tool followed every instruction (the approval gates are guidance). The rule table adds the Delivery log, the branch preflight and the approval gates, each with its control level.
+
 ## 0.6.0: implement slices with human approval
 
 ### Added

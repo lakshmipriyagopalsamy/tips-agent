@@ -177,7 +177,7 @@ try {
     w('api/domain/__tests__/coupons.test.ts', lines(80));
     let r = t(['check', '--base', 'main', '--plan', 'SHOP-482-coupon-codes', '--slice', '4']);
     assert.equal(r.code, 0, r.out);
-    assert.match(r.out, /every counted file is in "Files expected"/);
+    assert.match(r.out, /every changed file is in "Files expected"/);
     r = t(['check', '--base', 'main'], { TIPS_SLICE: 'SHOP-482-coupon-codes#9' });
     assert.equal(r.code, 1);
     assert.match(r.out, /slice 9 not found/);

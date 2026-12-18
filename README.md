@@ -150,10 +150,21 @@ Rule by rule:
 | Every decision has a human owner | 2 | `tips plan check` requires a "Decided by" for each decision, and "Approved: yes" when the plan has an Approved column |
 | PR belongs to an approved slice | 3 | `tips check` reads `TIPS-Slice: <plan>#<n>` from the PR description. `checks.slice_reference: error` makes it required; `TIPS-Slice: none <reason>` is an explicit, visible opt-out |
 | Per-slice size budget | 3 | `tips check` counts changed lines and files. Tests, lockfiles, generated/vendored code and `.tips/` aren't counted; they're listed separately, and `budget.max_excluded_lines` can cap them |
-| PR stays inside its slice | 3 | `tips check` compares changed files (both paths of a rename) with `Files expected` / `Must not touch` |
+| PR stays inside its slice | 3 | `tips check` compares changed files (both paths of a rename) with `Files expected` / `Must not touch`. Files excluded from the size budget are still scope-checked (`scope.check_excluded`); `.tips/**` and `scope.exempt` globs are exempt and listed separately |
+| Each committed slice names its PR and approver | 2 | `tips plan check` requires a Delivery log row (PR, Approved by) for every slice in review or done |
+| Slice branch starts from the right base | 1 + CLI | `tips next` reports the default branch (and whether it was read from `origin/HEAD` or guessed), a clean working tree, and whether the branch already exists; the implement prompt stops and asks when any of these fails |
+| Commit and PR only with the person's yes | 1 | The implement command's three approval gates are instructions to the AI. Your tool's own permission prompts for `git commit` / `git push` are a second layer, depending on its settings |
 | Codebase mapper is read-only | Tool permissions | Claude `Read, Grep, Glob`; Copilot `read, search`. Guidance in other tools |
 
-**What TIPS does not verify.** Passing every check doesn't show that the implementation is correct, that the engineer understands the code, or that the person named in "Decided by" actually approved the decision. TIPS records ownership and approval; it doesn't authenticate them. For stronger assurance, pair it with your existing controls: required reviewers or CODEOWNERS on `.tips/plans/`, branch protection, and your test suite. Linking decision approval to a GitHub review is on the roadmap.
+**What TIPS does not verify.** Passing every check doesn't establish:
+
+- that the implementation is **functionally correct**;
+- that the engineer **understands every implementation detail**;
+- that the person named in "Decided by" or "Approved by" **actually approved** it (TIPS records approval; it doesn't authenticate it);
+- that a **real reviewer approved the PR** on GitHub or elsewhere;
+- that an AI tool **followed every instruction**, including the approval gates. The gates are guidance (level 1), and no tool has been verified end to end yet ([compatibility matrix](docs/COMPATIBILITY.md)).
+
+For stronger assurance, pair TIPS with your existing controls: required reviewers or CODEOWNERS on `.tips/plans/`, branch protection, and your test suite. Linking decision approval to a GitHub review is on the roadmap.
 
 Run the checks in CI:
 

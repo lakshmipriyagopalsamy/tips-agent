@@ -30,6 +30,14 @@ checks:
   slice_reference: warn   # PR must name its slice ("TIPS-Slice: <plan>#<n>" or "TIPS-Slice: none <reason>"); error = required
   understanding: warn     # plan check flags a plan whose understanding questions were all skipped; error = required
 
+# Scope check (tips check): changed files vs the slice's "Files expected".
+scope:
+  # Files excluded from the size budget (tests, lockfiles, generated code) are still compared
+  # with "Files expected". Set false to skip them; tips check then says so.
+  check_excluded: true
+  # Globs never scope-checked, reported separately. .tips/** is always exempt (plan updates).
+  exempt: []
+
 # Where plans are written, relative to the repo root.
 plans_dir: .tips/plans
 

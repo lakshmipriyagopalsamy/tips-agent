@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { ADAPTERS, TOOL_IDS, GENERATED, LEGACY_FILES } from '../lib/adapters.mjs';
 import { frontmatter, readListKey, setListKey, setScalarKey } from '../lib/yaml.mjs';
 import { checkConfig, checkPack, checkPlanFile, configOf, parsePlan, KIND_DIRS } from '../lib/validate.mjs';
-import { checkChange, resolveBase, sliceRef } from '../lib/size.mjs';
+import { branchPreflight, checkChange, resolveBase, sliceRef } from '../lib/size.mjs';
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8')).version;
@@ -476,7 +476,8 @@ function cmdNext(pos, opt) {
   const inReview = p.slices.filter((s) => s.status === 'in review').map((s) => ({ n: s.n, title: s.title, pr: p.delivery.find((d) => d.n === s.n)?.pr || null }));
   const waiting = p.slices.filter((s) => isTodo(s) && blockers(s).length).map((s) => ({ n: s.n, title: s.title, blockedBy: blockers(s) }));
   const done = p.slices.filter((s) => s.status === 'done').length;
-  const out = { plan: slug, planFile: rel(c, f), audience: cfg.audience || 'engineer', total: p.slices.length, done, next, inReview, waiting };
+  const preflight = next ? branchPreflight(c.root, next.branch, { resume: next.resume }) : null;
+  const out = { plan: slug, planFile: rel(c, f), audience: cfg.audience || 'engineer', total: p.slices.length, done, next, preflight, inReview, waiting };
   if (opt.json) { process.stdout.write(JSON.stringify(out, null, 2) + '\n'); return; }
 
   log(`${slug}: ${done} of ${p.slices.length} slices done`);
@@ -486,6 +487,8 @@ function cmdNext(pos, opt) {
     log(`  Branch:  ${next.branch}`);
     if (next.filesExpected.length) log(`  Changes: ${next.filesExpected.join(', ')}`);
     if (next.engineerReview) log(`  Engineer review: ${next.engineerReview}`);
+    if (preflight && preflight.ok) log(`  Preflight: ready — base ${preflight.base}, working tree clean, branch ${next.resume ? 'exists (resume)' : 'is new'}`);
+    else if (preflight) for (const pr of preflight.problems) log(`  Preflight: ✗ ${pr}`);
   } else if (done === p.slices.length) log('\nAll slices are done.');
   else log('\nNo slice is ready yet.');
   for (const r of inReview) log(`  In review: slice ${r.n} — ${r.title}${r.pr ? `  (${r.pr})` : ''}. Mark it done once merged.`);
@@ -527,13 +530,17 @@ function cmdCheck(opt) {
   }
 
   let res;
-  try { res = checkChange({ root: c.root, base, budget: cfg.budget, slice }); } catch (e) { die(e.message); }
+  try { res = checkChange({ root: c.root, base, budget: cfg.budget, slice, scopeCfg: cfg.scope }); } catch (e) { die(e.message); }
   const { size, scope } = res;
   add('size', !size.overLines && !size.overFiles, `${size.lines} / ${size.maxLines} changed lines, ${size.files} / ${size.maxFiles} files`);
   if (size.maxExcludedLines) add('size', !size.overExcluded, `${size.excludedLines} / ${size.maxExcludedLines} lines in files not counted toward the budget`);
   if (slice && scope) {
     if (slice.mustNotTouch.length) add('scope', !scope.mustNotTouch.length, scope.mustNotTouch.length ? 'changes files the slice must not touch' : 'no must-not-touch files changed', scope.mustNotTouch);
-    if (slice.expected.length) add('scope', !scope.unexpected.length, scope.unexpected.length ? `${scope.unexpected.length} changed file(s) not in "Files expected"` : 'every counted file is in "Files expected"', scope.unexpected);
+    if (slice.expected.length) {
+      const out = [...scope.unexpected, ...scope.unexpectedExcluded.map((f) => `${f}  (not counted toward size, still in scope)`)];
+      const what = scope.checkExcluded ? 'changed file' : 'counted file';
+      add('scope', !out.length, out.length ? `${out.length} changed file(s) not in "Files expected"` : `every ${what} is in "Files expected"`, out);
+    }
   }
   const failures = findings.filter((f) => !f.ok && f.level === 'error');
 
@@ -558,6 +565,8 @@ function cmdCheck(opt) {
       if (res.excluded.length > 15) log(`           … and ${res.excluded.length - 15} more (use --json for the full list)`);
     }
     if (scope && scope.untouchedExpected.length) log(`\n  · Expected but unchanged: ${scope.untouchedExpected.join(', ')}`);
+    if (scope && scope.exempt.length) log(`  · Not scope-checked (exempt: .tips/** and scope.exempt): ${scope.exempt.join(', ')}`);
+    if (scope && !scope.checkExcluded && slice.expected.length) log('  · scope.check_excluded is false: excluded files (tests, lockfiles, generated) were not compared with "Files expected"');
     if (scope && scope.estimateExceeded) log(`  · ${size.lines} lines is more than 1.5× the slice estimate (${scope.estimateExceeded})`);
     if (slice && !slice.expected.length && !slice.mustNotTouch.length) log('  · Slice lists no `paths` in backticks; scope not compared');
     log(failures.length ? `\nFailed: ${failures.map((f) => `${label[f.check].toLowerCase()} — ${f.message}`).join('; ')}` : '\nPassed.');

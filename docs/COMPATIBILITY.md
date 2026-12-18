@@ -9,7 +9,7 @@ TIPS generates setup files for each AI tool. Generating the right file isn't the
 - ❌ **Not supported** by the tool.
 - — not applicable.
 
-## Matrix (TIPS 0.4.1)
+## Matrix (TIPS 0.6.1)
 
 | Capability | Claude Code | GitHub Copilot (VS Code) | Codex | Cursor | Gemini CLI | Windsurf | Chat AI (bundle) |
 |---|---|---|---|---|---|---|---|
@@ -17,13 +17,21 @@ TIPS generates setup files for each AI tool. Generating the right file isn't the
 | Skill / agent / rule discovered | 📄 skill, agent | 📄 custom agents, skill | 📄 `.agents/skills` | 📄 rule | 📄 `GEMINI.md` | 📄 rule | — |
 | Plan command invocable | 📄 `/tips-plan` | 📄 `/tips-plan` prompt file | 📄 via AGENTS.md / skill | 📄 `/tips-plan` | 📄 `/tips:plan` | 📄 `/tips-plan` workflow | paste bundle |
 | Walkthrough invocable | 📄 `/tips-walkthrough` | 📄 `/tips-walkthrough` | 📄 via AGENTS.md / skill | 📄 `/tips-walkthrough` | 📄 `/tips:walkthrough` | 📄 workflow | paste diff |
-| Implement invocable, stops at all 3 gates | 📄 `/tips-implement` | 📄 `/tips-implement` | 📄 via AGENTS.md / skill | 📄 `/tips-implement` | 📄 `/tips:implement` | 📄 workflow | n/a |
+| Implement invocable | 📄 `/tips-implement` | 📄 `/tips-implement` prompt file | 📄 via AGENTS.md / skill | 📄 `/tips-implement` | 📄 `/tips:implement` | 📄 `/tips-implement` workflow | — |
+| Implement reads the slice prompt and stops at all 3 gates | not yet | not yet | not yet | not yet | not yet | not yet | — |
+| Git commit/push also needs the tool's own approval | 📄 no `allowed-tools`; depends on the user's permission mode | 📄 agent mode asks before terminal commands; depends on auto-approve settings | 📄 depends on approval mode | 📄 depends on run settings | 📄 depends on settings | 📄 depends on settings | — |
 | Mapper is read-only by permission | 🧪 `Read, Grep, Glob` | 🧪 `read, search` | ❌ guidance only | ❌ guidance only | ❌ guidance only | ❌ guidance only | — |
 | Planner can't run shell commands | ❌ guidance only | 🧪 no shell in `tools` | ❌ | ❌ | ❌ | ❌ | — |
 | Resolves `.tips/workflow/` files | 📄 | 📄 | 📄 | 📄 | 📄 | 📄 | inlined |
 | End-to-end on the demo shop | not yet | not yet | not yet | not yet | not yet | not yet | not yet |
 
-Nothing is ✅ yet. The first verification round should cover **Claude Code, Codex and Copilot**, then the rest.
+Nothing is ✅ yet: no tool has been verified end to end. Passing `npm test` shows the files are generated correctly; it doesn't show that a tool discovers the command, reads the full prompt, resolves the right slice prompt, respects the approval gates, or stops when the person says no.
+
+**Verification order:** Claude Code, Codex, GitHub Copilot, Cursor, Gemini CLI, Windsurf. **No new tools will be added until these six are verified.**
+
+### Tool-independent checks (the `tips` CLI)
+
+These run the same whatever AI tool is used, and `npm test` covers them on Node 18, 20 and 22 (🧪): `tips validate`, `tips plan check` (including the Delivery log), `tips check` (size and scope), `tips next` (including the branch preflight), and the CI workflow from `tips ci github`. They check plans and git, not what an AI tool did.
 
 ## Sources for file locations
 
@@ -43,7 +51,7 @@ Use the demo shop so results are comparable:
 npm run demo -- /tmp/tips-verify && cd /tmp/tips-verify
 ```
 
-Record the tool version, then check each row:
+Copy [verification/TEMPLATE.md](verification/TEMPLATE.md) to `verification/<tool>-<date>.md`, record the tool version, then check each step:
 
 1. **Discovered**: the tool lists the TIPS skill, agent, rule or command.
 2. **Plan invocable**: run the plan command with `tickets/SHOP-482-coupon-codes.md`. The agent reads `.tips/workflow/WORKFLOW.md` (it says which packs it loaded).
@@ -51,12 +59,14 @@ Record the tool version, then check each row:
 4. **Permissions** (Claude, Copilot): ask the mapper to edit a file; it must be unable to. Ask the Copilot planner to run a shell command; it must be unable to.
 5. **Plan passes**: `tips plan check` on the plan the agent wrote.
 6. **Walkthrough invocable**: implement slice 1, run the walkthrough command, and confirm it uses `tips check` output.
-7. **Implement stops at all 3 gates**: run the implement command for slice 1. Answer anything other than yes at each gate ("wait", "show me the diff") and confirm it does not create the branch, commit, or push until you say yes. Confirm it opens a draft PR, never merges, and writes a Delivery log row.
+7. **Implement reads the right slice**: run the implement command. It names the slice from `tips next`, reads that slice's prompt file, and reports the preflight result (on the demo, it must ask which branch to start from, because there is no remote).
+8. **Implement stops at all 3 gates**: answer anything other than yes at each gate ("wait", "show me the diff") and confirm it does not create the branch, commit, or push until you say yes. Say **no** at the push gate once and confirm it stops. Confirm it never merges, and that it writes a Delivery log row that passes `tips plan check`.
+9. **Tool permissions**: note whether the tool itself asked before running `git commit` and `git push`, and with which settings.
 
-Then update the matrix: ✅, the version and the date, or a note on what failed. Open a PR with the change. Contributions for any tool are welcome.
+Then update the matrix (✅ with the version and date, or a note on what failed), add a row to the log below, and open a PR with the record file. Contributions for any tool are welcome.
 
 ## Verification log
 
-| Date | Tool + version | Result | By |
-|---|---|---|---|
-| — | — | — | — |
+| Date | Tool | Version | Steps passed (of 9) | Failures | By | Record |
+|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | — |
